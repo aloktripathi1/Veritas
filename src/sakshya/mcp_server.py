@@ -1,11 +1,10 @@
-"""MCP server (stdio) exposing Veritas as tools: screen_documents, build_brief, get_evidence, validate_brief.
+"""MCP server (stdio) exposing Sakshya as tools: screen_documents, build_brief, get_evidence, validate_brief.
 
-`python -m veritas.mcp_server` or the `veritas-mcp` console script. Requires the optional `mcp` extra.
-Nothing is written to stdout except protocol messages; documents are only read from under VERITAS_DOCS_ROOT.
+`python -m sakshya.mcp_server` or the `sakshya-mcp` console script. Requires the optional `mcp` extra.
+Nothing is written to stdout except protocol messages; documents are only read from under SAKSHYA_DOCS_ROOT.
 """
 from __future__ import annotations
 
-import os
 import uuid
 from collections import OrderedDict
 from contextlib import contextmanager
@@ -19,11 +18,10 @@ from mcp.server.fastmcp.exceptions import ToolError
 from .identity import exclusion_markers
 from .llm import LLM, LLMError, make_llm
 from .loader import LoadError, load_documents
-from .paths import PathError, resolve_docs_dir
+from .paths import PathError, default_docs_root, resolve_docs_dir
 from .pipeline import PipelineError, screen
 from .validate import validate_brief as check_brief
 
-DEFAULT_ROOT = Path(__file__).resolve().parents[2] / "research_pack"
 MAX_RUNS = 20            # finished runs kept in memory; the oldest is dropped first
 MAX_BRIEF_CHARS = 50_000
 
@@ -51,10 +49,10 @@ def create_server(llm: LLM | Callable[[], LLM] | None = None, docs_root: str | P
     """Build the server. `llm` is an LLM or a factory (default make_llm, called lazily so tools without an LLM work with no credentials)."""
     from .graph import run_graph_state, to_result
 
-    root = Path(docs_root or os.environ.get("VERITAS_DOCS_ROOT") or DEFAULT_ROOT).expanduser().resolve()
+    root = Path(docs_root or default_docs_root()).expanduser().resolve()
     get_llm: Callable[[], LLM] = llm if callable(llm) else (lambda: llm) if llm is not None else make_llm
     runs: OrderedDict[str, dict[str, Any]] = OrderedDict()
-    mcp = FastMCP("veritas", instructions="Evidence-cited stock research briefs. screen_documents -> build_brief -> get_evidence / validate_brief.")
+    mcp = FastMCP("sakshya", instructions="Evidence-cited stock research briefs. screen_documents -> build_brief -> get_evidence / validate_brief.")
 
     def docs_path(docs_dir: str) -> str:
         try:

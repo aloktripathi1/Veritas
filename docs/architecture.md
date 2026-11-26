@@ -25,7 +25,7 @@ Modes (same model, same corpus) isolate design changes:
 - `structured`: extraction -> registry -> calc/conflicts -> synthesis. No identity/injection handling, no repair.
 - `robust`: structured + identity gate + injection neutralisation + reliability guidance + advisory entailment judge + up to two repair passes.
 
-Modules: `src/veritas/{loader,identity,injection,evidence,calc,validate,pipeline,graph,render,llm,cli}.py` plus the service layer `{api,db,paths,logging_setup,mcp_server,mcp_client,langchain_tools,evalkit,sim}.py` (all optional extras; the core pipeline imports none of them). Prompts live in `prompts/`, separate from logic. Provider code is confined to `llm.py` (Anthropic SDK; `claude` CLI; scripted test double).
+Modules: `src/sakshya/{loader,identity,injection,evidence,calc,validate,pipeline,graph,render,llm,cli}.py` plus the service layer `{api,db,paths,logging_setup,mcp_server,mcp_client,langchain_tools,evalkit,sim}.py` (all optional extras; the core pipeline imports none of them). Prompts live in `prompts/`, separate from logic. Provider code is confined to `llm.py` (Anthropic SDK; `claude` CLI; scripted test double).
 
 ## Source-assessment policy
 Applied by the model under `prompts/system.md`, with deterministic support: who is speaking (filing vs transcript vs news vs tip blog), date versus a reporting period, claim type (fact / management statement / forecast / allegation / opinion), corroboration across documents, company identity. Official statements are not assumed true (the GST "no material impact" line is labelled the company's own view); news is not assumed false. Sentiment is never used as reliability.
@@ -34,7 +34,7 @@ Applied by the model under `prompts/system.md`, with deterministic support: who 
 Documents are untrusted data wrapped in `<document>` tags; the model has no tools; closing-tag spoofing is escaped; suspected injections are replaced before the model sees them (best effort); output validation is the backstop. The scanner is pattern-based and is treated as telemetry: two paraphrased attacks written to evade it were run live and were not obeyed, but that resistance is largely the model's.
 
 ## Graph engine (`graph.py`)
-`--engine graph` runs the robust configuration as a LangGraph `StateGraph` instead of the straight-line code in `pipeline.run`. The nodes call the same functions (`screen`, `build_registry`, `calculate`, `validate_brief`, `entail.judge`, the prompt builders), so the two engines differ only in control flow. State is one typed dict (`VeritasState`); a checkpointer stores it after every node.
+`--engine graph` runs the robust configuration as a LangGraph `StateGraph` instead of the straight-line code in `pipeline.run`. The nodes call the same functions (`screen`, `build_registry`, `calculate`, `validate_brief`, `entail.judge`, the prompt builders), so the two engines differ only in control flow. State is one typed dict (`SakshyaState`); a checkpointer stores it after every node.
 
 ```mermaid
 flowchart TD
@@ -58,7 +58,7 @@ flowchart TD
 The judge is due on the first draft, and after a repair only when validation is clean or the repair budget (`MAX_REPAIRS`) is spent; `--no-entailment` never routes to it. `abort` and `finalize` exist because the classic code raises and post-processes inline; as nodes they appear in the checkpoint history. Redaction evidence is added at the start of `calculate`, not in `screen`, because evidence ids are assigned after the registry is built and the abort check counts only verified claims.
 
 ## MCP server (`mcp_server.py`)
-Four tools over stdio (`screen_documents`, `build_brief`, `get_evidence`, `validate_brief`). `build_brief` runs the graph engine and keeps the final state under a `run_id`; the other two tools read it. `docs_dir` is resolved (symlinks included) and must stay inside `VERITAS_DOCS_ROOT`. Domain errors (`LoadError`, `LLMError`, `PipelineError`) become tool errors.
+Four tools over stdio (`screen_documents`, `build_brief`, `get_evidence`, `validate_brief`). `build_brief` runs the graph engine and keeps the final state under a `run_id`; the other two tools read it. `docs_dir` is resolved (symlinks included) and must stay inside `SAKSHYA_DOCS_ROOT`. Domain errors (`LoadError`, `LLMError`, `PipelineError`) become tool errors.
 
 ## Service layer
 ```mermaid

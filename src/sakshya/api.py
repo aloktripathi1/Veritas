@@ -1,7 +1,7 @@
 """HTTP API (FastAPI) over the pipeline: submit a brief job, poll it, read its evidence, re-validate an edited brief.
 
 Jobs run in a background thread and are persisted to SQL (see db.py), so results survive restarts.
-Configuration (env): VERITAS_DATABASE_URL (default sqlite:///veritas.db), VERITAS_DOCS_ROOT (default research_pack/).
+Configuration (env): SAKSHYA_DATABASE_URL (default sqlite:///sakshya.db), SAKSHYA_DOCS_ROOT (default research_pack/).
 There is no authentication: run it behind a gateway, not on the open internet. Requires the optional `api` extra.
 """
 from __future__ import annotations
@@ -24,19 +24,18 @@ from .loader import LoadError
 from .logging_setup import configure_logging
 from .evidence import Calc
 from .models import Conflict, Evidence, Issue
-from .paths import PathError, resolve_docs_dir
+from .paths import PathError, default_docs_root, resolve_docs_dir
 from .pipeline import DEFAULT_TODAY, PipelineError, run, validate_against_registry
 from .validate import Metrics
 
-log = logging.getLogger("veritas.api")
-DEFAULT_ROOT = Path(__file__).resolve().parents[2] / "research_pack"
+log = logging.getLogger("sakshya.api")
 MAX_BRIEF_CHARS = 50_000
 
 
 class BriefRequest(BaseModel):
     ticker: str = Field(min_length=1, max_length=32, examples=["SRVCABLE"])
     company: str = Field(min_length=1, max_length=200, examples=["Sarvottam Cables Ltd"])
-    docs_dir: str = Field(min_length=1, max_length=1000, description="relative to VERITAS_DOCS_ROOT, or absolute inside it")
+    docs_dir: str = Field(min_length=1, max_length=1000, description="relative to SAKSHYA_DOCS_ROOT, or absolute inside it")
     use_entailment: bool = True
     engine: Literal["graph", "classic"] = "graph"
 
@@ -80,8 +79,8 @@ class ValidateOut(BaseModel):
 def create_app(llm: LLM | Callable[[], LLM] | None = None, store: Store | None = None, docs_root: str | Path | None = None,
                today: str = DEFAULT_TODAY) -> FastAPI:
     """Build the app. `llm` is an LLM or a factory (default make_llm, called per job so credentials are only needed when a job runs)."""
-    root = Path(docs_root or os.environ.get("VERITAS_DOCS_ROOT") or DEFAULT_ROOT).expanduser().resolve()
-    db = store or Store(os.environ.get("VERITAS_DATABASE_URL", DEFAULT_URL))
+    root = Path(docs_root or default_docs_root()).expanduser().resolve()
+    db = store or Store(os.environ.get("SAKSHYA_DATABASE_URL", DEFAULT_URL))
     owned = store is None
     get_llm: Callable[[], LLM] = llm if callable(llm) else (lambda: llm) if llm is not None else make_llm
 
@@ -91,7 +90,7 @@ def create_app(llm: LLM | Callable[[], LLM] | None = None, store: Store | None =
         if owned:
             db.close()      # a store passed in by the caller stays the caller's to close
 
-    app = FastAPI(title="Veritas API", version="0.1.0", description="Evidence-cited research briefs with deterministic validation.", lifespan=lifespan)
+    app = FastAPI(title="Sakshya API", version="0.1.0", description="Evidence-cited research briefs with deterministic validation.", lifespan=lifespan)
 
     @app.middleware("http")
     async def access_log(request: Request, call_next):
@@ -187,8 +186,8 @@ def create_app(llm: LLM | Callable[[], LLM] | None = None, store: Store | None =
 
 def main() -> None:
     import uvicorn
-    configure_logging(os.environ.get("VERITAS_LOG_LEVEL", "INFO"))
-    uvicorn.run(create_app(), host=os.environ.get("VERITAS_HOST", "127.0.0.1"), port=int(os.environ.get("VERITAS_PORT", "8000")), log_config=None)
+    configure_logging(os.environ.get("SAKSHYA_LOG_LEVEL", "INFO"))
+    uvicorn.run(create_app(), host=os.environ.get("SAKSHYA_HOST", "127.0.0.1"), port=int(os.environ.get("SAKSHYA_PORT", "8000")), log_config=None)
 
 
 if __name__ == "__main__":

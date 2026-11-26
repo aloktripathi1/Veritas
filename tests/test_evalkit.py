@@ -1,4 +1,4 @@
-"""veritas-eval: statistics, repeated simulated runs, and judge agreement on the stored run runs/round2/r5_a. Offline and deterministic."""
+"""sakshya-eval: statistics, repeated simulated runs, and judge agreement on the stored run examples/runs/round2/r5_a. Offline and deterministic."""
 import json
 from pathlib import Path
 
@@ -6,11 +6,11 @@ import importlib.util
 
 import pytest
 
-from veritas.evalkit import (RuleJudge, RunStat, StochasticLLM, judge_agreement, kappa, load_run, main, repeat, rewrite_with_wrong_citation, summarize,
+from sakshya.evalkit import (RuleJudge, RunStat, StochasticLLM, judge_agreement, kappa, load_run, main, repeat, rewrite_with_wrong_citation, summarize,
                              wilson)
 
 GRAPH = pytest.param("graph", marks=pytest.mark.skipif(importlib.util.find_spec("langgraph") is None, reason="needs the graph extra"))
-STORED = str(Path(__file__).resolve().parents[1] / "runs" / "round2" / "r5_a")
+STORED = str(Path(__file__).resolve().parents[1] / "examples" / "runs" / "round2" / "r5_a")
 
 
 def test_wilson_interval_known_values():
@@ -60,7 +60,7 @@ def test_errored_runs_count_as_not_passing(pack):
         name = "down"
 
         def complete(self, system, user):
-            from veritas.llm import LLMError
+            from sakshya.llm import LLMError
             raise LLMError("offline")
     s = summarize(repeat(3, lambda i: Down(), pack, "classic"))
     assert s["errored"] == 3 and s["passed"] == 0 and s["pass_rate"] == 0.0 and list(s["errors"].values()) == [3]

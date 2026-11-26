@@ -1,4 +1,4 @@
-"""The MCP client against a real `python -m veritas.mcp_server` subprocess over stdio (screening only, so no LLM and no credentials)."""
+"""The MCP client against a real `python -m sakshya.mcp_server` subprocess over stdio (screening only, so no LLM and no credentials)."""
 import os
 from pathlib import Path
 
@@ -8,13 +8,13 @@ import pytest
 pytest.importorskip("mcp")
 pytest.importorskip("langgraph")
 
-from veritas.mcp_client import call, main, open_session  # noqa: E402
+from sakshya.mcp_client import call, main, open_session  # noqa: E402
 
 SRC = str(Path(__file__).resolve().parents[1] / "src")
 
 
 def server_env(pack):
-    return {"PYTHONPATH": SRC, "VERITAS_DOCS_ROOT": pack, "PATH": os.environ.get("PATH", "")}
+    return {"PYTHONPATH": SRC, "SAKSHYA_DOCS_ROOT": pack, "PATH": os.environ.get("PATH", "")}
 
 
 def test_client_lists_tools_and_screens_over_a_real_stdio_server(pack):
@@ -33,6 +33,6 @@ def test_client_lists_tools_and_screens_over_a_real_stdio_server(pack):
 def test_cli_prints_the_screening_table(pack, monkeypatch, capsys):
     for k, v in server_env(pack).items():
         monkeypatch.setenv(k, v)
-    assert main(["SRVCABLE", ".", "--pass-env", "PYTHONPATH", "--pass-env", "VERITAS_DOCS_ROOT", "--pass-env", "PATH"]) == 0
+    assert main(["SRVCABLE", ".", "--pass-env", "PYTHONPATH", "--pass-env", "SAKSHYA_DOCS_ROOT", "--pass-env", "PATH"]) == 0
     out = capsys.readouterr().out
     assert "tools: screen_documents" in out and "EXCLUDED" in out

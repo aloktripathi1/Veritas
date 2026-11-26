@@ -1,0 +1,4 @@
+# MCP server/client and the LangChain adapter; not needed by the deployed API
+mcp==1.30.0
+langchain==1.4.7
+langchain-core==1.7.0

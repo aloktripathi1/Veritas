@@ -8,7 +8,7 @@ import tempfile
 import time
 from typing import Callable, Protocol
 
-log = logging.getLogger("veritas.llm")
+log = logging.getLogger("sakshya.llm")
 
 
 class LLM(Protocol):
@@ -132,13 +132,13 @@ def load_dotenv(path: str = ".env") -> None:
 
 def make_llm() -> LLM:
     load_dotenv()
-    provider = os.environ.get("SRV_PROVIDER", "claude-cli")
-    model = os.environ.get("SRV_MODEL", "sonnet")
+    provider = os.environ.get("SAKSHYA_PROVIDER", "claude-cli")
+    model = os.environ.get("SAKSHYA_MODEL", "sonnet")
     if provider == "anthropic":
         return AnthropicLLM(model)
     if provider == "claude-cli":
-        return RetryingLLM(ClaudeCLILLM(model), retries=int(os.environ.get("SRV_RETRIES", "2")))
-    raise LLMError(f"Unknown SRV_PROVIDER {provider!r}")
+        return RetryingLLM(ClaudeCLILLM(model), retries=int(os.environ.get("SAKSHYA_RETRIES", "2")))
+    raise LLMError(f"Unknown SAKSHYA_PROVIDER {provider!r}")
 
 
 def timed(fn, *a):

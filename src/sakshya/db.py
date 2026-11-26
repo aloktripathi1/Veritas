@@ -20,7 +20,7 @@ from sqlalchemy.pool import StaticPool
 from .evidence import Calc
 from .models import Conflict, Evidence, Issue
 
-DEFAULT_URL = "sqlite:///veritas.db"
+DEFAULT_URL = "sqlite:///sakshya.db"
 STATUSES = ("queued", "running", "done", "failed")
 
 

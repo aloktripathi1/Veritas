@@ -1,6 +1,6 @@
-from veritas.loader import load_documents
-from veritas.models import Conflict, Evidence
-from veritas.validate import validate_brief
+from sakshya.loader import load_documents
+from sakshya.models import Conflict, Evidence
+from sakshya.validate import validate_brief
 
 EV = [Evidence(evidence_id="E01", doc_id="D3", line_start=1, line_end=1, quote="Revenue 1,248 crore", value=1248),
       Evidence(evidence_id="E02", doc_id="D1", line_start=1, line_end=1, quote="revenue rose to ₹1,428 crore", value=1428)]

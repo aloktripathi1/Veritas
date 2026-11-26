@@ -8,8 +8,8 @@ pytest.importorskip("langgraph")
 from mcp.shared.memory import create_connected_server_and_client_session  # noqa: E402
 
 from tests.test_pipeline import EXTRACTION, GOOD  # noqa: E402
-from veritas.llm import LLMError, ScriptedLLM  # noqa: E402
-from veritas.mcp_server import MAX_RUNS, create_server  # noqa: E402
+from sakshya.llm import LLMError, ScriptedLLM  # noqa: E402
+from sakshya.mcp_server import MAX_RUNS, create_server  # noqa: E402
 
 NAME = "Sarvottam Cables Ltd"
 
@@ -110,7 +110,7 @@ def test_relative_docs_dir_resolves_under_the_root(server):
 
 
 def test_root_comes_from_the_environment(pack, monkeypatch):
-    monkeypatch.setenv("VERITAS_DOCS_ROOT", pack)
+    monkeypatch.setenv("SAKSHYA_DOCS_ROOT", pack)
     srv = create_server(llm=ScriptedLLM([]))
     [(err, _)] = call_tools(srv, ("screen_documents", {"docs_dir": ".", "ticker": "SRVCABLE", "company": NAME}))
     assert not err

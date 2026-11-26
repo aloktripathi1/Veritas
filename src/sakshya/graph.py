@@ -27,7 +27,7 @@ from .pipeline import (MAX_REPAIRS, MIN_EVIDENCE, PipelineError, Result, _strip_
 from .validate import ValidationResult, validate_brief
 
 
-class VeritasState(TypedDict, total=False):
+class SakshyaState(TypedDict, total=False):
     # inputs
     ticker: str
     legal_name: str
@@ -63,17 +63,17 @@ class VeritasState(TypedDict, total=False):
 NODES = ("load", "screen", "extract", "verify", "calculate", "draft", "validate", "judge", "repair", "finalize", "abort")
 
 
-def route_after_verify(state: VeritasState) -> str:
+def route_after_verify(state: SakshyaState) -> str:
     return "abort" if len(state["evidence"]) < MIN_EVIDENCE else "calculate"
 
 
-def route_after_validate(state: VeritasState) -> str:
+def route_after_validate(state: SakshyaState) -> str:
     """The advisory judge runs on the first draft, and after a repair only when it is clean or the budget is spent; it is skippable."""
     due = state["repairs"] == 0 or state["validation"].ok or state["repairs"] == MAX_REPAIRS
     return "judge" if state["use_entailment"] and due else route_after_judge(state)
 
 
-def route_after_judge(state: VeritasState) -> str:
+def route_after_judge(state: SakshyaState) -> str:
     """Mirror of the loop in pipeline.run: stop when clean, otherwise repair while the budget lasts."""
     bad = any(v.verdict == "unsupported" for v in state["verdicts"])
     if state["validation"].ok and not bad:
@@ -84,24 +84,24 @@ def route_after_judge(state: VeritasState) -> str:
 def build_graph(llm: LLM, progress: Callable[[str], None] | None = None, checkpointer: BaseCheckpointSaver | None = None):
     """Compile the robust-mode graph. `llm` and `progress` are bound here; everything else flows through state."""
 
-    def say(state: VeritasState, msg: str) -> None:
+    def say(state: SakshyaState, msg: str) -> None:
         if progress:
             progress(f"[{time.time() - state['started']:5.1f}s] {msg}")
 
-    def ids(state: VeritasState) -> tuple[dict[str, Document], set[str], set[str]]:
+    def ids(state: SakshyaState) -> tuple[dict[str, Document], set[str], set[str]]:
         return {d.doc_id: d for d in state["docs"]}, set(state["allowed"]), set(state["excluded"])
 
-    def validate_now(state: VeritasState, brief: str) -> ValidationResult:
+    def validate_now(state: SakshyaState, brief: str) -> ValidationResult:
         by_id, _, excluded = ids(state)
         return validate_brief(brief, state["evidence"], state["calcs"], by_id, state["conflicts"], state["lines_by_doc"], excluded, state["markers"])
 
-    def load(state: VeritasState) -> dict[str, Any]:
+    def load(state: SakshyaState) -> dict[str, Any]:
         docs, diags = load_documents(state["directory"])
         say(state, f"[1/6] Read {len(docs)} documents from {state['directory']}")
         return {"docs": docs, "diagnostics": diags, "repairs": 0, "llm_calls": 0, "evidence": [], "calcs": [], "conflicts": [],
                 "verdicts": [], "index": {}}
 
-    def screen_node(state: VeritasState) -> dict[str, Any]:
+    def screen_node(state: SakshyaState) -> dict[str, Any]:
         docs = [d.model_copy(deep=True) for d in state["docs"]]   # screening sets relevance/flags on the documents
         lines_by_doc = screen(docs, state["ticker"], state["legal_name"])
         for d in docs:
@@ -113,24 +113,24 @@ def build_graph(llm: LLM, progress: Callable[[str], None] | None = None, checkpo
                 "allowed": [d.doc_id for d in rel], "excluded": [d.doc_id for d in exc],
                 "markers": exclusion_markers(exc, rel) if exc else []}
 
-    def extract(state: VeritasState) -> dict[str, Any]:
+    def extract(state: SakshyaState) -> dict[str, Any]:
         _, allowed, _ = ids(state)
         user = prompt("extract").format(ticker=state["ticker"], legal_name=state["legal_name"]) + "\n\n" + wrap_docs(state["docs"], state["lines_by_doc"], allowed)
         say(state, "[2/6] Extracting claims with verbatim quotes (LLM call 1) ...")
         return {"raw_extraction": llm.complete(state["system"], user), "llm_calls": state["llm_calls"] + 1}
 
-    def verify(state: VeritasState) -> dict[str, Any]:
+    def verify(state: SakshyaState) -> dict[str, Any]:
         by_id, allowed, _ = ids(state)
         claims, d1 = parse_claims(state["raw_extraction"])
         evidence, d2 = build_registry(claims, by_id, state["lines_by_doc"], allowed)
         say(state, f"      {len(claims)} claims proposed; {len(evidence)} verified verbatim against the source text, {len(claims) - len(evidence)} rejected")
         return {"evidence": evidence, "diagnostics": state["diagnostics"] + d1 + d2}
 
-    def abort(state: VeritasState) -> dict[str, Any]:
+    def abort(state: SakshyaState) -> dict[str, Any]:
         raise PipelineError(f"extraction produced only {len(state['evidence'])} verified evidence items (minimum {MIN_EVIDENCE}); "
                             f"aborting before synthesis. Diagnostics: {state['diagnostics'][-3:]}")
 
-    def calculate_node(state: VeritasState) -> dict[str, Any]:
+    def calculate_node(state: SakshyaState) -> dict[str, Any]:
         by_id, _, _ = ids(state)
         evidence = list(state["evidence"])
         redaction_ids = redaction_evidence(state["docs"], state["lines_by_doc"], evidence)
@@ -140,7 +140,7 @@ def build_graph(llm: LLM, progress: Callable[[str], None] | None = None, checkpo
             say(state, f"      ! {c.kind}: {c.metric} = {' vs '.join(f'{v:g}' for v in c.values)}")
         return {"evidence": evidence, "calcs": calcs, "conflicts": conflicts, "redaction_ids": redaction_ids}
 
-    def draft(state: VeritasState) -> dict[str, Any]:
+    def draft(state: SakshyaState) -> dict[str, Any]:
         by_id, allowed, excluded = ids(state)
         extra = robust_extra(state["docs"], excluded, state["redaction_ids"])
         context = registry_context(state["evidence"], state["calcs"], state["conflicts"], by_id, allowed)
@@ -148,13 +148,13 @@ def build_graph(llm: LLM, progress: Callable[[str], None] | None = None, checkpo
         brief = _strip_fence(llm.complete(state["system"], draft_user_message(state["ticker"], state["legal_name"], state["today"], extra, context)))
         return {"context": context, "brief": brief, "llm_calls": state["llm_calls"] + 1}
 
-    def validate(state: VeritasState) -> dict[str, Any]:
+    def validate(state: SakshyaState) -> dict[str, Any]:
         validation = validate_now(state, state["brief"])
         if state["repairs"] == 0:
             say(state, f"[5/6] Validating citations, numbers and conflict disclosure: {sum(i.severity == 'error' for i in validation.issues)} error(s)")
         return {"validation": validation, "verdicts": [], "index": {}}   # verdicts belong to the previous draft; the judge refreshes them
 
-    def judge(state: VeritasState) -> dict[str, Any]:
+    def judge(state: SakshyaState) -> dict[str, Any]:
         first = state["repairs"] == 0
         n = 0
 
@@ -170,18 +170,18 @@ def build_graph(llm: LLM, progress: Callable[[str], None] | None = None, checkpo
             say(state, "      " + ", ".join(f"{c} {k}" for k in ("supported", "partial", "unsupported") if (c := sum(v.verdict == k for v in verdicts))))
         return {"verdicts": verdicts, "index": index, "llm_calls": state["llm_calls"] + n, "diagnostics": state["diagnostics"] + diags}
 
-    def repair(state: VeritasState) -> dict[str, Any]:
+    def repair(state: SakshyaState) -> dict[str, Any]:
         user = repair_user_message(state["validation"], state["verdicts"], state["index"], state["brief"], state["context"])
         brief = _strip_fence(llm.complete(state["system"], user))
         say(state, f"      repair pass {state['repairs'] + 1}: fixing the problems found above ...")
         return {"brief": brief, "repairs": state["repairs"] + 1, "llm_calls": state["llm_calls"] + 1}
 
-    def finalize(state: VeritasState) -> dict[str, Any]:
+    def finalize(state: SakshyaState) -> dict[str, Any]:
         res = Result(mode="robust", brief=state["brief"], docs=state["docs"], validation=state["validation"].model_copy(deep=True))
         record_entailment(res, state["verdicts"], state["index"])
         return {"validation": res.validation, "entailment": res.entailment}
 
-    g = StateGraph(VeritasState)
+    g = StateGraph(SakshyaState)
     for name, fn in (("load", load), ("screen", screen_node), ("extract", extract), ("verify", verify), ("calculate", calculate_node), ("draft", draft),
                      ("validate", validate), ("judge", judge), ("repair", repair), ("finalize", finalize), ("abort", abort)):
         g.add_node(name, fn)
@@ -202,7 +202,7 @@ def build_graph(llm: LLM, progress: Callable[[str], None] | None = None, checkpo
 
 def run_graph_state(ticker: str, legal_name: str, directory: str, llm: LLM, today: str = "2026-09-23", system_prompt: str | None = None,
                     use_entailment: bool = True, progress: Callable[[str], None] | None = None, *,
-                    checkpointer: BaseCheckpointSaver | None = None, thread_id: str | None = None) -> VeritasState:
+                    checkpointer: BaseCheckpointSaver | None = None, thread_id: str | None = None) -> SakshyaState:
     """Run the graph and return the final state (documents, line maps, registry, brief, validation, ...)."""
     graph = build_graph(llm, progress, checkpointer)
     system = Path(system_prompt).read_text(encoding="utf-8") if system_prompt else prompt("system")
@@ -211,7 +211,7 @@ def run_graph_state(ticker: str, legal_name: str, directory: str, llm: LLM, toda
                          "use_entailment": use_entailment, "started": time.time()}, config)
 
 
-def to_result(s: VeritasState, llm: LLM) -> Result:
+def to_result(s: SakshyaState, llm: LLM) -> Result:
     return Result(mode="robust", brief=s["brief"], docs=s["docs"], evidence=s["evidence"], calcs=s["calcs"], conflicts=s["conflicts"],
                   validation=s["validation"], diagnostics=s["diagnostics"], llm_calls=s["llm_calls"], seconds=time.time() - s["started"],
                   repaired=s["repairs"] > 0, repairs=s["repairs"], raw_extraction=s["raw_extraction"], entailment=s["entailment"],

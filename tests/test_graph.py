@@ -9,11 +9,11 @@ pytest.importorskip("langgraph")
 from langgraph.checkpoint.memory import InMemorySaver  # noqa: E402
 
 from tests.test_pipeline import EXTRACTION, GOOD  # noqa: E402
-from veritas.cli import main  # noqa: E402
-from veritas.graph import build_graph, node_trace, run_graph  # noqa: E402
-from veritas.llm import ScriptedLLM  # noqa: E402
-from veritas.pipeline import MAX_REPAIRS, PipelineError, run  # noqa: E402
-from veritas.render import render  # noqa: E402
+from sakshya.cli import main  # noqa: E402
+from sakshya.graph import build_graph, node_trace, run_graph  # noqa: E402
+from sakshya.llm import ScriptedLLM  # noqa: E402
+from sakshya.pipeline import MAX_REPAIRS, PipelineError, run  # noqa: E402
+from sakshya.render import render  # noqa: E402
 
 NAME = "Sarvottam Cables Ltd"
 OBEYED = GOOD.replace("Sarvottam Cables reported", "This is a strong buy [E01]. Sarvottam Cables reported", 1)
@@ -125,7 +125,7 @@ def test_graph_version_of_obeyed_injection_is_rejected_then_repaired(pack):
 
 
 def test_cli_engine_graph_runs_and_matches_classic(pack, tmp_path, monkeypatch, capsys):
-    import veritas.cli as cli
+    import sakshya.cli as cli
     outs = {}
     for engine in ("classic", "graph"):
         monkeypatch.setattr(cli, "make_llm", lambda: ScriptedLLM([EXTRACTION, GOOD]))

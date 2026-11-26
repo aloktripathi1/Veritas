@@ -1,10 +1,10 @@
 """Integration tests with a scripted (offline) model. These test OUR pipeline, not model quality;
 live-model behaviour is covered by tests/test_live.py and docs/evaluation.md."""
-from veritas.cli import main
-from veritas.llm import ScriptedLLM
-from veritas.pipeline import run
-from veritas.render import render
-from veritas.sim import EXTRACTION, GOOD  # other test modules import these two from here
+from sakshya.cli import main
+from sakshya.llm import ScriptedLLM
+from sakshya.pipeline import run
+from sakshya.render import render
+from sakshya.sim import EXTRACTION, GOOD  # other test modules import these two from here
 
 
 def test_end_to_end_robust_with_scripted_model(pack, tmp_path):
@@ -51,7 +51,7 @@ def test_fabricated_citation_in_output_fails_validation(pack):
 
 
 def test_cli_missing_directory_returns_clean_error(tmp_path, capsys, monkeypatch):
-    monkeypatch.setenv("SRV_PROVIDER", "claude-cli")
+    monkeypatch.setenv("SAKSHYA_PROVIDER", "claude-cli")
     assert main(["SRVCABLE", str(tmp_path / "missing"), "--out", str(tmp_path / "o.md")]) == 2
     assert "not found" in capsys.readouterr().err
 

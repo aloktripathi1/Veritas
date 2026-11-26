@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import time
+from importlib import resources
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -16,7 +17,6 @@ from .loader import load_documents, numbered
 from .models import Conflict, Document, Evidence, Issue
 from .validate import ValidationResult, validate_brief
 
-PROMPTS = Path(__file__).resolve().parents[2] / "prompts"
 MODES = ("baseline", "structured", "robust")
 DEFAULT_TODAY = "2026-09-23"
 MIN_EVIDENCE = 8
@@ -28,7 +28,8 @@ class PipelineError(Exception):
 
 
 def prompt(name: str) -> str:
-    return (PROMPTS / f"{name}.md").read_text(encoding="utf-8")
+    """Stage prompts ship as package data, so this works from a wheel as well as an editable install."""
+    return resources.files("sakshya").joinpath("prompts", f"{name}.md").read_text(encoding="utf-8")
 
 
 @dataclass

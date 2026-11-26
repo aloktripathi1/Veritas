@@ -18,12 +18,12 @@ class JsonFormatter(logging.Formatter):
 
 
 def configure_logging(level: str = "INFO", stream=None) -> None:
-    """Install the JSON handler on the `veritas` logger (idempotent). Never logs prompts, documents or credentials: callers pass ids and counts only."""
-    log = logging.getLogger("veritas")
+    """Install the JSON handler on the `sakshya` logger (idempotent). Never logs prompts, documents or credentials: callers pass ids and counts only."""
+    log = logging.getLogger("sakshya")
     log.setLevel(level.upper())
-    log.handlers = [h for h in log.handlers if not getattr(h, "_veritas", False)]
+    log.handlers = [h for h in log.handlers if not getattr(h, "_sakshya", False)]
     h = logging.StreamHandler(stream or sys.stderr)
     h.setFormatter(JsonFormatter())
-    h._veritas = True   # type: ignore[attr-defined]
+    h._sakshya = True   # type: ignore[attr-defined]
     log.addHandler(h)
     log.propagate = False

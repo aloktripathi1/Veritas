@@ -3,10 +3,10 @@
 # progress), then shows the brief, the conflicts it found, the injection handling and the relevant tests.
 # Usage: bash scripts/demo.sh            full pipeline incl. the advisory support check (~1.7-2.8 min of agent time)
 #        FAST=1 bash scripts/demo.sh      skips only the advisory support check (shorter; shown on screen)
-# Writes to runs/demo/, never touches output.md.
+# Writes to examples/runs/demo/, never touches output.md.
 set -u
 cd "$(dirname "$0")/.."
-OUT=runs/demo
+OUT=examples/runs/demo
 B=$'\e[1m'; C=$'\e[36m'; G=$'\e[32m'; R=$'\e[0m'
 step() { echo; echo "${C}${B}== $1${R}"; }
 mkdir -p "$OUT"; rm -f "$OUT"/brief.md "$OUT"/brief.md.FAILED
@@ -14,7 +14,7 @@ mkdir -p "$OUT"; rm -f "$OUT"/brief.md "$OUT"/brief.md.FAILED
 clear
 cat <<EOF
 
-${B}  VERITAS${R}   evidence-cited stock research agent
+${B}  SAKSHYA${R}   evidence-cited stock research agent
   Reads scraped company documents, cross-checks them against each other,
   and writes a one-page brief where every claim traces to a source line.
 
@@ -28,7 +28,7 @@ sleep 4
 step "Running the agent (live model calls)"
 EXTRA=""
 [ "${FAST:-0}" = "1" ] && { EXTRA="--no-entailment"; echo "  (demo speed-up: advisory LLM support check skipped; deterministic validation still runs)"; }
-PYTHONPATH=src python3 -m veritas SRVCABLE research_pack --out "$OUT/brief.md" --artifacts "$OUT" $EXTRA
+PYTHONPATH=src python3 -m sakshya SRVCABLE research_pack --out "$OUT/brief.md" --artifacts "$OUT" $EXTRA
 STATUS=$?
 [ -f "$OUT/brief.md" ] || { echo "run did not produce a validated brief (exit $STATUS); see $OUT/run.json"; exit $STATUS; }
 sleep 2

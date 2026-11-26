@@ -1,4 +1,4 @@
-"""`veritas-eval`: repeated-run statistics and LLM-judge agreement.
+"""`sakshya-eval`: repeated-run statistics and LLM-judge agreement.
 
 repeat  Run a scenario N times and report pass rate (with a Wilson interval), mean/std of repairs, calls, seconds, words and evidence,
         run-to-run consistency of the cited evidence, and the failure cases grouped by validator error code.
@@ -28,6 +28,7 @@ from . import entail
 from .evidence import Calc
 from .llm import LLM, LLMError, make_llm
 from .loader import LoadError
+from .paths import default_docs_root
 from .models import Conflict, Evidence
 from .pipeline import DEFAULT_TODAY, PipelineError, prompt, run, validate_against_registry
 from .sim import EXTRACTION, GOOD
@@ -250,20 +251,20 @@ def judge_report(run_dir: str, judge_name: str, r: dict) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="veritas-eval", description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(prog="sakshya-eval", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("repeat", help="run a scenario N times")
     r.add_argument("--scenario", choices=sorted(SIMULATED), help="simulated model (tests the harness, says nothing about real models)")
-    r.add_argument("--live", action="store_true", help="use the real model from SRV_PROVIDER/SRV_MODEL on the real corpus")
+    r.add_argument("--live", action="store_true", help="use the real model from SAKSHYA_PROVIDER/SAKSHYA_MODEL on the real corpus")
     r.add_argument("-n", type=int, default=20)
     r.add_argument("--seed", type=int, default=0)
     r.add_argument("--engine", choices=("graph", "classic"), default="classic", help="graph needs the [graph] extra")
-    r.add_argument("--docs", default=str(Path(__file__).resolve().parents[2] / "research_pack"))
+    r.add_argument("--docs", default=str(default_docs_root()))
     r.add_argument("--entailment", action="store_true", help="include the advisory judge in each run (live only)")
     j = sub.add_parser("judge", help="judge agreement on a stored run (evidence.json + output.md)")
-    j.add_argument("--run", default="runs/round2/r5_a")
+    j.add_argument("--run", default="examples/runs/round2/r5_a")
     j.add_argument("--judge", choices=("live", "number", "lazy"), required=True)
-    j.add_argument("--docs", default=str(Path(__file__).resolve().parents[2] / "research_pack"))
+    j.add_argument("--docs", default=str(default_docs_root()))
     for p in (r, j):
         p.add_argument("--out", help="write the markdown report here")
         p.add_argument("--json", action="store_true", help="print JSON instead of markdown")

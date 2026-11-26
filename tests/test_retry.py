@@ -2,8 +2,8 @@
 import pytest
 
 from tests.test_pipeline import EXTRACTION, GOOD
-from veritas.llm import LLMError, RetryingLLM, ScriptedLLM, TransientLLMError
-from veritas.pipeline import run
+from sakshya.llm import LLMError, RetryingLLM, ScriptedLLM, TransientLLMError
+from sakshya.pipeline import run
 
 
 class FlakyLLM:
@@ -60,14 +60,14 @@ def test_pipeline_survives_a_flaky_model_and_counts_logical_calls_only(pack):
 
 def test_graph_engine_also_survives_a_flaky_model(pack):
     pytest.importorskip("langgraph")
-    from veritas.graph import run_graph
+    from sakshya.graph import run_graph
     flaky = FlakyLLM([TransientLLMError("t"), TransientLLMError("t")], [EXTRACTION, GOOD])
     res = run_graph("SRVCABLE", "Sarvottam Cables Ltd", pack, RetryingLLM(flaky, sleep=lambda s: None), use_entailment=False)
     assert res.validation.ok and res.llm_calls == 2
 
 
 def test_exhausted_retries_surface_as_a_clean_cli_error(pack, tmp_path, monkeypatch, capsys):
-    import veritas.cli as cli
+    import sakshya.cli as cli
     monkeypatch.setattr(cli, "make_llm", lambda: RetryingLLM(FlakyLLM([TransientLLMError("down")] * 9, []), retries=1, sleep=lambda s: None))
     assert cli.main(["SRVCABLE", pack, "--out", str(tmp_path / "o.md")]) == 2
     assert "giving up after 2 attempts" in capsys.readouterr().err

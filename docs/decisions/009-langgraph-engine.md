@@ -2,7 +2,7 @@
 **Decision:** keep `pipeline.run` as the reference and default; add `graph.py`, an opt-in `--engine graph` that runs robust mode as a LangGraph `StateGraph`. Both call the same helpers (`screen`, `calculate`, `registry_context`, `repair_user_message`, `record_entailment`, the validators, `entail.judge`), extracted from `run()` without changing it. Optional extra `[graph]`, `langgraph==1.2.20`.
 **Context:** [ADR 007](007-direct-api-no-framework.md) said to revisit when checkpointing or multi-step control flow was needed. Robust mode now has two branch points (abort on thin evidence; judge/repair loop with a budget) and a long, partly stateful run, which is where the hand-written version is hardest to inspect.
 **What the framework gave:**
-- *Explicit state.* Every field a stage reads or writes is declared in `VeritasState`, instead of living in the locals of one long function.
+- *Explicit state.* Every field a stage reads or writes is declared in `SakshyaState`, instead of living in the locals of one long function.
 - *Checkpointing.* With `InMemorySaver` and a `thread_id`, the state after each node can be read back (`node_trace`, `get_state`); the MCP server uses the final state to re-validate edited briefs. Tests assert the node order of a run, including the repair loop.
 - *Inspectable edges.* The abort and repair decisions are two small routing functions (`route_after_verify`, `route_after_validate`/`route_after_judge`) that tests call and that the Mermaid diagram in `architecture.md` mirrors. "Judge skipped" is an edge, not an `if` inside a loop.
 **What it cost:**

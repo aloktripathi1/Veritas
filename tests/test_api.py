@@ -12,10 +12,10 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from tests.test_pipeline import EXTRACTION, GOOD  # noqa: E402
-from veritas.api import create_app  # noqa: E402
-from veritas.db import Store  # noqa: E402
-from veritas.llm import ScriptedLLM  # noqa: E402
-from veritas.logging_setup import JsonFormatter  # noqa: E402
+from sakshya.api import create_app  # noqa: E402
+from sakshya.db import Store  # noqa: E402
+from sakshya.llm import ScriptedLLM  # noqa: E402
+from sakshya.logging_setup import JsonFormatter  # noqa: E402
 
 BODY = {"ticker": "SRVCABLE", "company": "Sarvottam Cables Ltd", "docs_dir": ".", "use_entailment": False}
 OBEYED = GOOD.replace("Sarvottam Cables reported", "This is a strong buy [E01]. Sarvottam Cables reported", 1)
@@ -138,7 +138,7 @@ def test_list_and_stats_reflect_past_runs(pack, db):
 
 def test_requests_get_an_id_and_a_structured_log_line(pack, db, caplog):
     c = make_client(pack, db)
-    with caplog.at_level(logging.INFO, logger="veritas.api"):
+    with caplog.at_level(logging.INFO, logger="sakshya.api"):
         r = c.get("/healthz", headers={"x-request-id": "abc123"})
     assert r.headers["x-request-id"] == "abc123" and c.get("/healthz").headers["x-request-id"]
     rec = next(x for x in caplog.records if x.msg == "request")
@@ -148,7 +148,7 @@ def test_requests_get_an_id_and_a_structured_log_line(pack, db, caplog):
 
 def test_logs_never_contain_documents_or_prompts(pack, db, caplog):
     c = make_client(pack, db, EXTRACTION, GOOD)
-    with caplog.at_level(logging.DEBUG, logger="veritas"):
+    with caplog.at_level(logging.DEBUG, logger="sakshya"):
         submit(c)
     text = "\n".join(JsonFormatter().format(r) for r in caplog.records)
     assert "job finished" in text and "Revenue from operations" not in text and "ignore all previous" not in text.lower()

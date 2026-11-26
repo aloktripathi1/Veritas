@@ -9,7 +9,7 @@ Resume point for a fresh session. Last updated: 2026-11-26, end of ground-rules 
 - Amendment received 2026-11-26: staged deployment (see Amended order). D0 does not start until P0 is done and you confirm the Render, Neon and R2 accounts exist.
 
 ## What I read
-README, docs/architecture.md, requirements.md, evaluation.md, ADRs 001-010, prompts/*, every file under `src/veritas/` except the bodies of `calc.py`, `entail.py`, `render.py`, `evalkit.py`, `sim.py`, `mcp_client.py`, `langchain_tools.py` (skimmed only; I will read them before touching them), and the file list of `tests/`.
+README, docs/architecture.md, requirements.md, evaluation.md, ADRs 001-010, prompts/*, every file under `src/sakshya/` except the bodies of `calc.py`, `entail.py`, `render.py`, `evalkit.py`, `sim.py`, `mcp_client.py`, `langchain_tools.py` (skimmed only; I will read them before touching them), and the file list of `tests/`.
 
 ## Baseline measured today
 | Check | Result | How |
@@ -20,7 +20,7 @@ README, docs/architecture.md, requirements.md, evaluation.md, ADRs 001-010, prom
 Not run: live tests, Docker (not installed here), Terraform (not installed here), Postgres, any AWS call. `aws` CLI 2.31.35 is present; profiles `default` and `asr-training` exist, nothing queried.
 
 ## Understanding
-Pipeline: load docs (D1..Dn, line numbers) -> identity gate -> injection redaction -> LLM extract claims with verbatim quotes -> registry E## (quote located, value in quote, table column vs period) -> Python calcs C## and conflicts -> LLM writes brief citing E##/C## -> deterministic validator -> advisory LLM entailment judge -> up to 2 repairs -> `output.md` or `output.md.FAILED`. Same flow exists as `pipeline.run` and as a LangGraph engine (`graph.py`); service layer is FastAPI + SQLAlchemy/Alembic, MCP stdio server, LangChain adapter, `veritas-eval`.
+Pipeline: load docs (D1..Dn, line numbers) -> identity gate -> injection redaction -> LLM extract claims with verbatim quotes -> registry E## (quote located, value in quote, table column vs period) -> Python calcs C## and conflicts -> LLM writes brief citing E##/C## -> deterministic validator -> advisory LLM entailment judge -> up to 2 repairs -> `output.md` or `output.md.FAILED`. Same flow exists as `pipeline.run` and as a LangGraph engine (`graph.py`); service layer is FastAPI + SQLAlchemy/Alembic, MCP stdio server, LangChain adapter, `sakshya-eval`.
 
 Core worth keeping (per brief): verbatim-quote registry, Python arithmetic, conflict detection, bounded repair, fail-closed output.
 
@@ -78,7 +78,7 @@ Consequences for scope:
 3. Identity: interface now (`EntityMaster`, alias table, ISIN/symbol resolution), small fixture master for tests; the official master data source is a P1 deliverable. Look-alike test set: Tata Motors vs Tata Motors Finance Services, Infosys vs Infosys BPM Services, Reliance Industries vs Reliance Industries Services, plus the existing Sarvottam case.
 4. `number_tokens`: skip a year only when adjacent to a date/period cue ("FY", "in", "since", month names, "CY"). Tests: "2,000 crore", "1,950", "in 2025", "FY2026".
 5. Hygiene: `examples/` for evidence.json, output.md, runs/; split `requirements-dev.txt` and `requirements-langchain.txt`; prompts as package data with `importlib.resources`; `.env.example` default `anthropic`; README to 150 lines or fewer.
-6. Rename package, scripts, env prefix (`SRV_` and `VERITAS_`), docs, Docker, compose. Changelog note keeps the old name once.
+6. Rename package, scripts, env prefix (`SAKSHYA_` and `SAKSHYA_`), docs, Docker, compose. Changelog note keeps the old name once.
 
 ## Questions (blocking)
 1. **`<NEW_NAME>`.** Only blocker for P0. If you want, I can do P0 items 1 to 4 under the old name first and rename last, but a name now avoids a second churn.

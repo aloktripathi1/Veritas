@@ -12,7 +12,7 @@ from .render import render
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="veritas", description="Veritas: evidence-grounded stock research brief")
+    ap = argparse.ArgumentParser(prog="sakshya", description="Sakshya: evidence-grounded stock research brief")
     ap.add_argument("ticker")
     ap.add_argument("docs_dir")
     ap.add_argument("--mode", choices=MODES, default="robust")

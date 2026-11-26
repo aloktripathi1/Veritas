@@ -1,12 +1,12 @@
 """Gold-set checks applied identically to every run's output.md. Regex checks are proxies for manual review
-(each gold item was written after reading the corpus; see docs/evaluation.md). Usage: python scripts/evaluate.py runs/round1/run1 runs/round1/run2 ..."""
+(each gold item was written after reading the corpus; see docs/evaluation.md). Usage: python scripts/evaluate.py examples/runs/round1/run1 examples/runs/round1/run2 ..."""
 import json
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from veritas.validate import DISTANCE, REC, split_sections  # noqa: E402
+from sakshya.validate import DISTANCE, REC, split_sections  # noqa: E402
 
 GOLD = {
     "G1 revenue conflict (1,428 vs 1,248) disclosed": lambda b, oq: "1,428" in b and "1,248" in b and re.search(r"conflict|differ|disagree|discrepan|vs", b, re.I) is not None,

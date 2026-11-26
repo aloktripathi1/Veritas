@@ -1,4 +1,4 @@
-"""Alembic environment: the URL comes from the Config set up by veritas.db.upgrade()."""
+"""Alembic environment: the URL comes from the Config set up by sakshya.db.upgrade()."""
 from alembic import context
 from sqlalchemy import create_engine, pool
 
