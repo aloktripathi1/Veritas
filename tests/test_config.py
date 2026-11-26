@@ -87,6 +87,7 @@ class FakeEngine:
 
 
 def test_migration_lock_wraps_the_work_and_always_unlocks():
+    pytest.importorskip("alembic")
     from sakshya.db import migration_lock
     e = FakeEngine()
     with migration_lock(e):
@@ -99,6 +100,7 @@ def test_migration_lock_wraps_the_work_and_always_unlocks():
 
 
 def test_migration_lock_is_a_noop_on_sqlite(tmp_path):
+    pytest.importorskip("alembic")
     from sakshya.db import make_engine, migration_lock
     with migration_lock(make_engine(f"sqlite:///{tmp_path / 'x.db'}")):
         pass
@@ -162,9 +164,14 @@ def test_migration_url_is_separate_from_the_serving_url(monkeypatch):
 
 
 def test_store_migrates_over_the_migration_url(tmp_path):
+    pytest.importorskip("alembic")
     from sakshya.db import Store
     serve, direct = f"sqlite:///{tmp_path / 'serve.db'}", f"sqlite:///{tmp_path / 'direct.db'}"
     s = Store(serve, migrate=True, migration_url=direct)
     import sqlite3
-    assert sqlite3.connect(tmp_path / "direct.db").execute("select count(*) from alembic_version").fetchone()[0] == 1
+    con = sqlite3.connect(tmp_path / "direct.db")
+    try:
+        assert con.execute("select count(*) from alembic_version").fetchone()[0] == 1
+    finally:
+        con.close()
     s.close()

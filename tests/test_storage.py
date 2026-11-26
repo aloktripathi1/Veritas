@@ -1,9 +1,11 @@
 """SnapshotStore: content addressing, immutability, corruption detection; S3 against moto (no network)."""
-import boto3
 import pytest
-from moto import mock_aws
 
-from sakshya.storage import LocalSnapshotStore, S3SnapshotStore, SnapshotError, make_snapshot_store, sha256_hex
+boto3 = pytest.importorskip("boto3")
+moto = pytest.importorskip("moto")
+mock_aws = moto.mock_aws
+
+from sakshya.storage import LocalSnapshotStore, S3SnapshotStore, SnapshotError, make_snapshot_store, sha256_hex  # noqa: E402
 
 
 @pytest.fixture(params=["local", "s3"])

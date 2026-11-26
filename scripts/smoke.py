@@ -28,7 +28,8 @@ def call(base: str, path: str, key: str | None = None, body: dict | None = None,
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, json.loads(r.read() or b"null")
     except urllib.error.HTTPError as e:
-        raw = e.read()
+        with e:
+            raw = e.read()
         try:
             return e.code, json.loads(raw)
         except ValueError:

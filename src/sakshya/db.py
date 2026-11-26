@@ -170,10 +170,15 @@ def migration_lock(engine: Engine) -> Iterator[None]:
 def upgrade(url: str, engine: Engine | None = None) -> None:
     """Apply all Alembic migrations (through `engine` when given, so in-memory databases work), under the advisory lock on Postgres."""
     cfg = alembic_config(url)
+    owned = engine is None
     engine = engine or make_engine(url)
     cfg.attributes["engine"] = engine
-    with migration_lock(engine):
-        command.upgrade(cfg, "head")
+    try:
+        with migration_lock(engine):
+            command.upgrade(cfg, "head")
+    finally:
+        if owned:
+            engine.dispose()
 
 
 def make_engine(url: str) -> Engine:

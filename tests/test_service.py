@@ -8,9 +8,11 @@ pytest.importorskip("sqlalchemy")
 pytest.importorskip("langgraph")
 pytest.importorskip("httpx")
 
-import boto3  # noqa: E402
+boto3 = pytest.importorskip("boto3")
+moto = pytest.importorskip("moto")
 from fastapi.testclient import TestClient  # noqa: E402
-from moto import mock_aws  # noqa: E402
+
+mock_aws = moto.mock_aws
 from sqlalchemy import update  # noqa: E402
 
 from sakshya.api import create_app  # noqa: E402
