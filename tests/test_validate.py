@@ -1,3 +1,5 @@
+import pytest
+
 from sakshya.loader import load_documents
 from sakshya.models import Conflict, Evidence
 from sakshya.validate import validate_brief
@@ -74,3 +76,35 @@ def test_baseline_style_line_citations_resolve_and_fail_when_invalid(pack):
     assert "unknown_citation" not in codes(r) and "number_unsupported" not in codes(r)
     bad = validate_brief(ok.replace("D3:L16]", "D3:L999]", 1), [], [], by, [], lines)
     assert "unknown_citation" in codes(bad)
+
+
+# defect 4: years are skipped only in date context
+@pytest.mark.parametrize("text,expected", [
+    ("a demand of 2,000 crore", {2000.0}),
+    ("revenue was 1,950 crore", {1950.0}),
+    ("revenue of 1950 crore", {1950.0}),
+    ("filed in 2025", set()),
+    ("since 2019 the firm grew", set()),
+    ("FY2026 revenue 1,248", {1248.0}),
+    ("for 2020-21 the demand was 46.3", {46.3}),
+    ("as of 30 Jun 2026 pledge is 4.1%", {4.1}),
+    ("2,100 units shipped", {2100.0}),
+])
+def test_year_skipping_is_context_only(text, expected):
+    from sakshya.validate import number_tokens
+    assert number_tokens(text) == expected
+
+
+def test_large_round_number_is_no_longer_unchecked():
+    from sakshya.validate import validate_brief
+    from sakshya.models import Evidence
+    ev = [Evidence(evidence_id="E01", doc_id="D1", line_start=1, line_end=1, quote="Order book stood at 1,950 crore at quarter end", metric="order_book", value=1950)]
+    brief = "## Snapshot\nThe order book is 2,000 crore [E01].\n## Bull case\n- x y z w [E01]\n## Bear case\n- x y z w [E01]\n## Open questions\n- Is it so?\n"
+    r = validate_brief(brief, ev, [], {}, [])
+    assert any(i.code == "number_unsupported" and "2000" in i.message for i in r.issues)
+
+
+@pytest.mark.parametrize("text", ["a 2024 news report", "the 2025 budget", "early 2026 guidance"])
+def test_year_used_as_a_modifier_is_still_a_date(text):
+    from sakshya.validate import number_tokens
+    assert number_tokens(text) == set()

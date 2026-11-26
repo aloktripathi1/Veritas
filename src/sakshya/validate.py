@@ -93,16 +93,35 @@ def claim_sentences(md: str) -> list[tuple[str, str]]:
     return [(sec, s) for sec in SECTIONS for line in secs.get(sec, []) for s in split_sentences(line)]
 
 
+YEAR_RANGE = re.compile(r"\b(?:19|20)\d{2}\s*[-\u2013/]\s*\d{2,4}\b")
+YEAR_CUE_BEFORE = re.compile(r"(?:\b(?:in|since|by|from|during|until|till|through|before|after|year|calendar|cy|fy|fiscal|ended?|ending|an?|the|this|last|next|late|early|mid|end)\s*$|"
+                             r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*$|\b\d{1,2}(?:st|nd|rd|th)?\s*$)", re.I)
+
+
+UNIT_AFTER = re.compile(r"\s*(?:%|crore|cr\b|lakh|bps|x\b|million|billion|units|shares|days)", re.I)
+
+
+def _is_year_in_date_context(text: str, m: re.Match) -> bool:
+    """A bare 4-digit 1900-2100 token is a year only with a date cue right before it. '2,000' or '1,950' (with a thousands comma) never is."""
+    tok = m.group(1)
+    if "," in tok or "." in tok or not re.fullmatch(r"(?:19|20)\d{2}", tok):
+        return False
+    if UNIT_AFTER.match(text, m.end(1)):
+        return False
+    return YEAR_CUE_BEFORE.search(text[max(0, m.start(1) - 14):m.start(1)]) is not None
+
+
 def number_tokens(text: str) -> set[float]:
-    text = DATE_LIKE.sub(" ", PERIOD_LIKE.sub(" ", text))
+    text = YEAR_RANGE.sub(" ", DATE_LIKE.sub(" ", PERIOD_LIKE.sub(" ", text)))
     out: set[float] = set()
-    for tok in NUM.findall(text):
-        t = tok.replace(",", "").rstrip(".")
+    for m in NUM.finditer(text):
+        if _is_year_in_date_context(text, m):
+            continue
         try:
-            out.add(float(t))
+            out.add(float(m.group(1).replace(",", "").rstrip(".")))
         except ValueError:
             pass
-    return {n for n in out if not (1900 <= n <= 2100 and float(n).is_integer())}
+    return out
 
 
 def validate_brief(md: str, ev: list[Evidence], calcs: list[Calc], docs: dict[str, Document],
