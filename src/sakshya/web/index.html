@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sakshya</title>
+<link rel="stylesheet" href="/ui/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><strong>Sakshya</strong> <span class="muted">evidence-cited research briefs</span></div>
+  <div class="top-right">
+    <span id="health" class="badge" role="status">checking server</span>
+    <span id="usage" class="muted"></span>
+    <button id="forget" type="button" class="link" hidden>Forget key</button>
+  </div>
+</header>
+
+<div id="wake" class="banner" hidden role="status"></div>
+<div class="banner notice">Not investment advice. Briefs are generated from the documents shown and checked by code; read the sources before relying on any statement.</div>
+
+<section id="gate" class="card narrow" hidden>
+  <h2>API key</h2>
+  <p class="muted">Paste your API key. It is kept in this tab only (sessionStorage) and sent as a bearer token to this server.</p>
+  <form id="keyform">
+    <label for="keyin">API key</label>
+    <input id="keyin" type="password" autocomplete="off" spellcheck="false" required>
+    <button type="submit">Continue</button>
+  </form>
+  <p id="keyerr" class="err" hidden></p>
+</section>
+
+<main id="app" hidden>
+  <aside class="side">
+    <section class="card">
+      <h2>New brief</h2>
+      <form id="runform">
+        <label for="ticker">Ticker</label><input id="ticker" value="SRVCABLE" maxlength="32" required>
+        <label for="company">Legal name</label><input id="company" value="Sarvottam Cables Ltd" maxlength="200" required>
+        <label for="docs">Documents folder</label><input id="docs" value="." maxlength="1000" required>
+        <label class="check"><input id="entail" type="checkbox"> advisory citation check (extra LLM call)</label>
+        <button type="submit" id="runbtn">Run</button>
+      </form>
+      <p id="runmsg" class="muted" role="status"></p>
+    </section>
+    <section class="card">
+      <h2>Briefs</h2>
+      <ul id="runs" class="runs"></ul>
+    </section>
+  </aside>
+
+  <section class="main">
+    <div id="empty" class="card muted">Select a brief on the left.</div>
+    <div id="view" hidden>
+      <div class="head">
+        <h2 id="vtitle"></h2>
+        <div id="vmeta" class="muted"></div>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="brief" aria-selected="true">Brief</button>
+        <button role="tab" data-tab="evidence" aria-selected="false">Evidence</button>
+        <button role="tab" data-tab="conflicts" aria-selected="false">Conflicts</button>
+        <button role="tab" data-tab="calcs" aria-selected="false">Calculations</button>
+        <button role="tab" data-tab="run" aria-selected="false">Run</button>
+      </nav>
+      <div id="tab-brief" class="card tab"></div>
+      <div id="tab-evidence" class="card tab" hidden></div>
+      <div id="tab-conflicts" class="card tab" hidden></div>
+      <div id="tab-calcs" class="card tab" hidden></div>
+      <div id="tab-run" class="card tab" hidden></div>
+    </div>
+  </section>
+</main>
+
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="/ui/app.js"></script>
+</body>
+</html>

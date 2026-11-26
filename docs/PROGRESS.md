@@ -55,6 +55,8 @@ Limits of the fixes:
 - `config.py`: environment-only settings. `SAKSHYA_ENV=production` refuses SQLite, a missing bucket and zero token prices. URLs are normalised and TLS is required for non-local hosts.
 - `db.py` + migration `0003`: API keys (hash only), per-minute rate windows, per-day usage with reservations, run columns (attempts, heartbeat, tokens, cost, artifact hash, idempotency key, source), `pg_advisory_lock` around migrations, `claim`, `heartbeat`, `reconcile`.
 - `jobs.py`: bounded thread pool, 30 s heartbeat, startup `recover()`. `api.py`: auth on every route except `/healthz` and `/version`, rate limit, idempotency, queue cap, body-size limit, budget reserve and settle, `DEMO_MODE`, artifact endpoint. `storage.py`: content-hashed `SnapshotStore` (local, S3 with `endpoint_url`). `admin.py`: `sakshya-admin`.
+- Web UI (`src/sakshya/web/`, served at `/` and `/ui/*`): checked in Chrome against a local demo-mode server (login, brief, hover tooltip with the quote, conflicts tab, no console errors). That check found and fixed a bug (`[hidden]` overridden by `display:grid`). Not checked: a live run from the UI, the Evidence/Calculations/Run tabs visually, phone width, Firefox/Safari. P6 (SPA on static hosting, trace viewer, change feed, eval dashboard) is still open.
+- `sakshya-admin create-key` now migrates a brand-new database first (it failed on one; found while testing the UI).
 - `Dockerfile` (multi-stage, non-root uid 10001, healthcheck, `GIT_SHA`), `docker-compose.yml` (Postgres + MinIO), `render.yaml`, `.github/workflows/ci.yml`, `scripts/smoke.py`, `docs/deploy.md`, ADR 011.
 - The `claude-cli` provider is refused when `SAKSHYA_ENV=production`.
 

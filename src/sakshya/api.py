@@ -19,7 +19,7 @@ from typing import Any, AsyncIterator, Callable, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -161,6 +161,25 @@ def create_app(llm: LLM | Callable[[], LLM] | None = None, store: Store | None =
         if r is None:
             raise HTTPException(404, f"unknown run_id {run_id!r}")
         return r
+
+    ui_files = {"index.html": "text/html; charset=utf-8", "app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8"}
+    # No inline script and no third-party origin: a brief or quote containing markup cannot execute code in the page.
+    csp = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+    def ui_response(name: str) -> Response:
+        if name not in ui_files:
+            raise HTTPException(404, "not found")
+        body = resources.files("sakshya").joinpath("web", name).read_bytes()
+        return Response(body, media_type=ui_files[name], headers={"Content-Security-Policy": csp, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
+                                                                 "Cache-Control": "no-cache"})
+
+    @app.get("/", include_in_schema=False)
+    def ui_index() -> Response:
+        return ui_response("index.html")
+
+    @app.get("/ui/{name}", include_in_schema=False)
+    def ui_asset(name: str) -> Response:
+        return ui_response(name)
 
     @app.get("/healthz", tags=["ops"])
     def healthz() -> dict[str, str]:

@@ -28,7 +28,7 @@ sakshya-admin = "sakshya.admin:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-sakshya = ["prompts/*.md", "prompts/ablation/*.md", "data/*.yaml", "data/demo/*/*", "migrations/*.ini", "migrations/*.mako"]
+sakshya = ["prompts/*.md", "prompts/ablation/*.md", "data/*.yaml", "data/demo/*/*", "web/*", "migrations/*.ini", "migrations/*.mako"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

@@ -33,7 +33,8 @@ def main(argv: list[str] | None = None) -> int:
         engine.dispose()
         print("migrated to head")
         return 0
-    db = Store(cfg.database_url, migrate=False)
+    # create the schema first when the database is new (a no-op otherwise), so the first key can be made before the app has ever started
+    db = Store(cfg.database_url, migrate=True, migration_url=cfg.migration_database_url)
     try:
         if a.cmd == "create-key":
             key_id, plain = db.create_key(a.name, a.rate_per_min or cfg.default_rate_per_min, a.daily_usd if a.daily_usd is not None else cfg.default_daily_usd,

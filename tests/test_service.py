@@ -278,7 +278,6 @@ def test_admin_cli_creates_a_working_key_and_prints_it_once(tmp_path, monkeypatc
     from sakshya.admin import main
     url = f"sqlite:///{tmp_path / 'admin.db'}"
     monkeypatch.setenv("DATABASE_URL", url)
-    assert main(["migrate"]) == 0
     assert main(["create-key", "--name", "ops", "--rate-per-min", "5", "--daily-usd", "0.25"]) == 0
     out = capsys.readouterr().out
     plain = next(line.split(": ", 1)[1] for line in out.splitlines() if line.startswith("API key"))
@@ -310,3 +309,10 @@ def test_version_endpoint_reports_the_build(pack, db, monkeypatch):
     monkeypatch.setenv("SAKSHYA_GIT_SHA", "abc123")
     c, _ = app_for(db, pack)
     assert TestClient(c.app).get("/version").json()["sha"] == "abc123"
+
+
+def test_admin_can_create_the_first_key_on_a_brand_new_database(tmp_path, monkeypatch, capsys):
+    from sakshya.admin import main
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'fresh.db'}")
+    assert main(["create-key", "--name", "first"]) == 0
+    assert "API key (shown once)" in capsys.readouterr().out

@@ -50,7 +50,7 @@ sakshya SRVCABLE research_pack --company "Sarvottam Cables Ltd" --out brief.md -
 | Evaluation | `sakshya-eval` | repeated runs with Wilson intervals, judge agreement |
 
 ## HTTP API
-Every route except `/healthz` and `/version` needs `Authorization: Bearer <key>` (or `X-API-Key`). Keys are created with `sakshya-admin` and only their hash is stored.
+Every route except `/`, `/ui/*`, `/healthz` and `/version` needs `Authorization: Bearer <key>` (or `X-API-Key`). Keys are created with `sakshya-admin` and only their hash is stored.
 
 | Endpoint | Purpose |
 |---|---|
@@ -59,6 +59,7 @@ Every route except `/healthz` and `/version` needs `Authorization: Bearer <key>`
 | `POST /briefs/{id}/validate` | deterministic re-check of an edited brief against that run's registry |
 | `GET /briefs`, `/stats`, `/me/usage` | past runs; pass rate and error codes; today's spend for the key |
 | `GET /healthz`, `/version` | liveness plus a database check; running build SHA |
+| `GET /` | the web UI (static, no build step): brief with hover-to-source citations, evidence, conflicts, calculations, run cost; shows a "waking up" state during a free-tier cold start; asks for an API key kept in the tab only |
 
 Configuration is environment variables only ([src/sakshya/config.py](src/sakshya/config.py)): `DATABASE_URL`, `SAKSHYA_MIGRATION_DATABASE_URL`,
 `SAKSHYA_S3_BUCKET`, `SAKSHYA_S3_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `ANTHROPIC_API_KEY`, `SAKSHYA_PROVIDER` (default
