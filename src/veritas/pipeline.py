@@ -31,7 +31,7 @@ class PipelineError(Exception):
 
 def prompt(name: str) -> str:
     """Stage prompts ship as package data, so this works from a wheel as well as an editable install."""
-    return resources.files("sakshya").joinpath("prompts", f"{name}.md").read_text(encoding="utf-8")
+    return resources.files("veritas").joinpath("prompts", f"{name}.md").read_text(encoding="utf-8")
 
 
 @dataclass

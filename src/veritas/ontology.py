@@ -62,5 +62,5 @@ def _build(raw: dict[str, Any]) -> Ontology:
 
 @lru_cache(maxsize=4)
 def load_ontology(path: str | None = None) -> Ontology:
-    text = Path(path).read_text(encoding="utf-8") if path else resources.files("sakshya").joinpath("data", "metrics.yaml").read_text(encoding="utf-8")
+    text = Path(path).read_text(encoding="utf-8") if path else resources.files("veritas").joinpath("data", "metrics.yaml").read_text(encoding="utf-8")
     return _build(yaml.safe_load(text))

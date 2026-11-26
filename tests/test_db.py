@@ -7,9 +7,9 @@ pytest.importorskip("alembic")
 from sqlalchemy import create_engine, inspect  # noqa: E402
 
 from tests.test_pipeline import EXTRACTION, GOOD  # noqa: E402
-from sakshya.db import Base, Store, upgrade  # noqa: E402
-from sakshya.llm import ScriptedLLM  # noqa: E402
-from sakshya.pipeline import run  # noqa: E402
+from veritas.db import Base, Store, upgrade  # noqa: E402
+from veritas.llm import ScriptedLLM  # noqa: E402
+from veritas.pipeline import run  # noqa: E402
 
 OBEYED = GOOD.replace("Sarvottam Cables reported", "This is a strong buy [E01]. Sarvottam Cables reported", 1)
 

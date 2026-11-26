@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from sakshya.entities import EntityMaster
-from sakshya.identity import assess_identity
-from sakshya.loader import parse_document
+from veritas.entities import EntityMaster
+from veritas.identity import assess_identity
+from veritas.loader import parse_document
 
 MASTER = EntityMaster.from_csv(Path(__file__).parent / "fixtures" / "entity_master.csv")
 
@@ -71,7 +71,7 @@ def test_master_lookups_and_csv_ignore_blank_symbols():
 
 
 def test_cli_needs_a_company_unless_the_master_knows_the_ticker(tmp_path, monkeypatch, pack, capsys):
-    from sakshya.cli import main
-    monkeypatch.delenv("SAKSHYA_ENTITY_MASTER", raising=False)
+    from veritas.cli import main
+    monkeypatch.delenv("VERITAS_ENTITY_MASTER", raising=False)
     assert main(["NOPE", pack, "--out", str(tmp_path / "o.md")]) == 2
     assert "--company is required" in capsys.readouterr().err

@@ -1,8 +1,8 @@
 import pytest
 
-from sakshya.identity import assess_identity
-from sakshya.injection import sanitize
-from sakshya.loader import LoadError, load_documents
+from veritas.identity import assess_identity
+from veritas.injection import sanitize
+from veritas.loader import LoadError, load_documents
 
 
 def test_loads_all_eight_with_metadata(pack):

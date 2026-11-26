@@ -1,7 +1,7 @@
-"""MCP server (stdio) exposing Sakshya as tools: screen_documents, build_brief, get_evidence, validate_brief.
+"""MCP server (stdio) exposing Veritas as tools: screen_documents, build_brief, get_evidence, validate_brief.
 
-`python -m sakshya.mcp_server` or the `sakshya-mcp` console script. Requires the optional `mcp` extra.
-Nothing is written to stdout except protocol messages; documents are only read from under SAKSHYA_DOCS_ROOT.
+`python -m veritas.mcp_server` or the `veritas-mcp` console script. Requires the optional `mcp` extra.
+Nothing is written to stdout except protocol messages; documents are only read from under VERITAS_DOCS_ROOT.
 """
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def create_server(llm: LLM | Callable[[], LLM] | None = None, docs_root: str | P
     root = Path(docs_root or default_docs_root()).expanduser().resolve()
     get_llm: Callable[[], LLM] = llm if callable(llm) else (lambda: llm) if llm is not None else make_llm
     runs: OrderedDict[str, dict[str, Any]] = OrderedDict()
-    mcp = FastMCP("sakshya", instructions="Evidence-cited stock research briefs. screen_documents -> build_brief -> get_evidence / validate_brief.")
+    mcp = FastMCP("veritas", instructions="Evidence-cited stock research briefs. screen_documents -> build_brief -> get_evidence / validate_brief.")
 
     def docs_path(docs_dir: str) -> str:
         try:

@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sakshya"
+name = "veritas"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["pydantic==2.13.4", "anthropic==0.111.0", "pyyaml==6.0.3"]
@@ -19,16 +19,16 @@ langchain = ["langchain==1.4.7", "langchain-core==1.7.0", "mcp==1.30.0", "langgr
 mcp = ["mcp==1.30.0", "langgraph==1.2.20"]   # the server runs the graph engine
 
 [project.scripts]
-sakshya-mcp = "sakshya.mcp_server:main"
-sakshya-api = "sakshya.api:main"
-sakshya-eval = "sakshya.evalkit:main"
-sakshya-admin = "sakshya.admin:main"
+veritas-mcp = "veritas.mcp_server:main"
+veritas-api = "veritas.api:main"
+veritas-eval = "veritas.evalkit:main"
+veritas-admin = "veritas.admin:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-sakshya = ["prompts/*.md", "prompts/ablation/*.md", "data/*.yaml", "data/demo/*/*", "web/*", "migrations/*.ini", "migrations/*.mako"]
+veritas = ["prompts/*.md", "prompts/ablation/*.md", "data/*.yaml", "data/demo/*/*", "web/*", "migrations/*.ini", "migrations/*.mako"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

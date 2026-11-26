@@ -1,5 +1,5 @@
 """Operator CLI: manage API keys and run maintenance against the database named by DATABASE_URL (run it from your own shell,
-so no secret passes through anyone else). `sakshya-admin migrate` is the one-off migration task that stage 2 runs instead of migrating at app start."""
+so no secret passes through anyone else). `veritas-admin migrate` is the one-off migration task that stage 2 runs instead of migrating at app start."""
 from __future__ import annotations
 
 import argparse
@@ -10,7 +10,7 @@ from .db import Store, upgrade
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="sakshya-admin")
+    ap = argparse.ArgumentParser(prog="veritas-admin")
     sub = ap.add_subparsers(dest="cmd", required=True)
     k = sub.add_parser("create-key", help="create an API key; the plaintext is printed once and never stored")
     k.add_argument("--name", required=True)

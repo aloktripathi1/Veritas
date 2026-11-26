@@ -5,7 +5,7 @@ boto3 = pytest.importorskip("boto3")
 moto = pytest.importorskip("moto")
 mock_aws = moto.mock_aws
 
-from sakshya.storage import LocalSnapshotStore, S3SnapshotStore, SnapshotError, make_snapshot_store, sha256_hex  # noqa: E402
+from veritas.storage import LocalSnapshotStore, S3SnapshotStore, SnapshotError, make_snapshot_store, sha256_hex  # noqa: E402
 
 
 @pytest.fixture(params=["local", "s3"])

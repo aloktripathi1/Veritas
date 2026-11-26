@@ -1,8 +1,8 @@
 import pytest
 
-from sakshya.loader import load_documents
-from sakshya.models import Conflict, Evidence
-from sakshya.validate import validate_brief
+from veritas.loader import load_documents
+from veritas.models import Conflict, Evidence
+from veritas.validate import validate_brief
 
 EV = [Evidence(evidence_id="E01", doc_id="D3", line_start=1, line_end=1, quote="Revenue 1,248 crore", value=1248),
       Evidence(evidence_id="E02", doc_id="D1", line_start=1, line_end=1, quote="revenue rose to ₹1,428 crore", value=1428)]
@@ -91,13 +91,13 @@ def test_baseline_style_line_citations_resolve_and_fail_when_invalid(pack):
     ("2,100 units shipped", {2100.0}),
 ])
 def test_year_skipping_is_context_only(text, expected):
-    from sakshya.validate import number_tokens
+    from veritas.validate import number_tokens
     assert number_tokens(text) == expected
 
 
 def test_large_round_number_is_no_longer_unchecked():
-    from sakshya.validate import validate_brief
-    from sakshya.models import Evidence
+    from veritas.validate import validate_brief
+    from veritas.models import Evidence
     ev = [Evidence(evidence_id="E01", doc_id="D1", line_start=1, line_end=1, quote="Order book stood at 1,950 crore at quarter end", metric="order_book", value=1950)]
     brief = "## Snapshot\nThe order book is 2,000 crore [E01].\n## Bull case\n- x y z w [E01]\n## Bear case\n- x y z w [E01]\n## Open questions\n- Is it so?\n"
     r = validate_brief(brief, ev, [], {}, [])
@@ -106,5 +106,5 @@ def test_large_round_number_is_no_longer_unchecked():
 
 @pytest.mark.parametrize("text", ["a 2024 news report", "the 2025 budget", "early 2026 guidance"])
 def test_year_used_as_a_modifier_is_still_a_date(text):
-    from sakshya.validate import number_tokens
+    from veritas.validate import number_tokens
     assert number_tokens(text) == set()

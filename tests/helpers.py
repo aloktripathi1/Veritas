@@ -1,7 +1,7 @@
 """Shared test helpers for the service layer."""
 from dataclasses import replace
 
-from sakshya.config import settings_from_env
+from veritas.config import settings_from_env
 
 
 def dev_settings(**over):

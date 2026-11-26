@@ -5,7 +5,7 @@ from contextlib import contextmanager
 
 import pytest
 
-from sakshya.config import ConfigError, normalise_database_url, settings_from_env
+from veritas.config import ConfigError, normalise_database_url, settings_from_env
 
 
 @pytest.mark.parametrize("url,expected", [
@@ -20,7 +20,7 @@ def test_database_url_normalisation_requires_tls_for_remote_hosts(url, expected)
 
 
 def test_sslmode_can_be_overridden_by_env(monkeypatch):
-    monkeypatch.setenv("SAKSHYA_DB_SSLMODE", "disable")
+    monkeypatch.setenv("VERITAS_DB_SSLMODE", "disable")
     assert normalise_database_url("postgres://u:p@host/db").endswith("sslmode=disable")
 
 
@@ -30,30 +30,30 @@ def test_unknown_scheme_is_rejected():
 
 
 def test_production_refuses_sqlite_missing_bucket_and_zero_prices(monkeypatch):
-    for k in ("DATABASE_URL", "SAKSHYA_DATABASE_URL", "SAKSHYA_S3_BUCKET", "SAKSHYA_DEMO_MODE"):
+    for k in ("DATABASE_URL", "VERITAS_DATABASE_URL", "VERITAS_S3_BUCKET", "VERITAS_DEMO_MODE"):
         monkeypatch.delenv(k, raising=False)
-    monkeypatch.setenv("SAKSHYA_ENV", "production")
+    monkeypatch.setenv("VERITAS_ENV", "production")
     with pytest.raises(ConfigError, match="DATABASE_URL"):
         settings_from_env()
     monkeypatch.setenv("DATABASE_URL", "sqlite:///x.db")
     with pytest.raises(ConfigError, match="Postgres"):
         settings_from_env()
     monkeypatch.setenv("DATABASE_URL", "postgres://u:p@host/db")
-    with pytest.raises(ConfigError, match="SAKSHYA_S3_BUCKET"):
+    with pytest.raises(ConfigError, match="VERITAS_S3_BUCKET"):
         settings_from_env()
-    monkeypatch.setenv("SAKSHYA_S3_BUCKET", "b")
+    monkeypatch.setenv("VERITAS_S3_BUCKET", "b")
     s = settings_from_env()
     assert s.production and s.database_url.startswith("postgresql+psycopg://") and "sslmode=require" in s.database_url
-    monkeypatch.setenv("SAKSHYA_PRICE_IN_PER_MTOK", "0")
+    monkeypatch.setenv("VERITAS_PRICE_IN_PER_MTOK", "0")
     with pytest.raises(ConfigError, match="PRICE"):
         settings_from_env()
 
 
 def test_demo_mode_production_needs_no_bucket_or_prices(monkeypatch):
-    monkeypatch.setenv("SAKSHYA_ENV", "production")
+    monkeypatch.setenv("VERITAS_ENV", "production")
     monkeypatch.setenv("DATABASE_URL", "postgres://u:p@host/db")
-    monkeypatch.setenv("SAKSHYA_DEMO_MODE", "true")
-    monkeypatch.delenv("SAKSHYA_S3_BUCKET", raising=False)
+    monkeypatch.setenv("VERITAS_DEMO_MODE", "true")
+    monkeypatch.delenv("VERITAS_S3_BUCKET", raising=False)
     assert settings_from_env().demo_mode
 
 
@@ -88,7 +88,7 @@ class FakeEngine:
 
 def test_migration_lock_wraps_the_work_and_always_unlocks():
     pytest.importorskip("alembic")
-    from sakshya.db import migration_lock
+    from veritas.db import migration_lock
     e = FakeEngine()
     with migration_lock(e):
         e.log.append("WORK")
@@ -101,7 +101,7 @@ def test_migration_lock_wraps_the_work_and_always_unlocks():
 
 def test_migration_lock_is_a_noop_on_sqlite(tmp_path):
     pytest.importorskip("alembic")
-    from sakshya.db import make_engine, migration_lock
+    from veritas.db import make_engine, migration_lock
     with migration_lock(make_engine(f"sqlite:///{tmp_path / 'x.db'}")):
         pass
 
@@ -115,7 +115,7 @@ pg = pytest.mark.skipif(not PG, reason="set TEST_DATABASE_URL to a disposable Po
 def test_postgres_concurrent_startup_migrations_are_serialised():
     from sqlalchemy import create_engine, text
 
-    from sakshya.db import Store
+    from veritas.db import Store
     url = normalise_database_url(PG)
     e = create_engine(url)
     with e.begin() as c:
@@ -142,7 +142,7 @@ def test_postgres_budget_rate_limit_and_reconcile():
 
     from sqlalchemy import update
 
-    from sakshya.db import RunRow, Store, utcnow
+    from veritas.db import RunRow, Store, utcnow
     s = Store(normalise_database_url(PG))
     _, plain = s.create_key("pg", 2, 1.0, 10**6)
     k = s.authenticate(plain)
@@ -158,14 +158,14 @@ def test_postgres_budget_rate_limit_and_reconcile():
 
 def test_migration_url_is_separate_from_the_serving_url(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgres://u:p@ep-1-pooler.neon.example/db")
-    monkeypatch.setenv("SAKSHYA_MIGRATION_DATABASE_URL", "postgres://u:p@ep-1.neon.example/db")
+    monkeypatch.setenv("VERITAS_MIGRATION_DATABASE_URL", "postgres://u:p@ep-1.neon.example/db")
     s = settings_from_env()
     assert "-pooler" in s.database_url and "-pooler" not in s.migration_database_url
 
 
 def test_store_migrates_over_the_migration_url(tmp_path):
     pytest.importorskip("alembic")
-    from sakshya.db import Store
+    from veritas.db import Store
     serve, direct = f"sqlite:///{tmp_path / 'serve.db'}", f"sqlite:///{tmp_path / 'direct.db'}"
     s = Store(serve, migrate=True, migration_url=direct)
     import sqlite3

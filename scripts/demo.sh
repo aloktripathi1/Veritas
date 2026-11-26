@@ -14,7 +14,7 @@ mkdir -p "$OUT"; rm -f "$OUT"/brief.md "$OUT"/brief.md.FAILED
 clear
 cat <<EOF
 
-${B}  SAKSHYA${R}   evidence-cited stock research agent
+${B}  VERITAS${R}   evidence-cited stock research agent
   Reads scraped company documents, cross-checks them against each other,
   and writes a one-page brief where every claim traces to a source line.
 
@@ -28,7 +28,7 @@ sleep 4
 step "Running the agent (live model calls)"
 EXTRA=""
 [ "${FAST:-0}" = "1" ] && { EXTRA="--no-entailment"; echo "  (demo speed-up: advisory LLM support check skipped; deterministic validation still runs)"; }
-PYTHONPATH=src python3 -m sakshya SRVCABLE research_pack --out "$OUT/brief.md" --artifacts "$OUT" $EXTRA
+PYTHONPATH=src python3 -m veritas SRVCABLE research_pack --out "$OUT/brief.md" --artifacts "$OUT" $EXTRA
 STATUS=$?
 [ -f "$OUT/brief.md" ] || { echo "run did not produce a validated brief (exit $STATUS); see $OUT/run.json"; exit $STATUS; }
 sleep 2

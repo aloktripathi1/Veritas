@@ -65,6 +65,6 @@ def _load(path: str) -> EntityMaster:
 
 
 def default_master() -> EntityMaster | None:
-    """The master named by SAKSHYA_ENTITY_MASTER (a CSV path), or None when unset (the generic fallback rules then apply)."""
-    path = os.environ.get("SAKSHYA_ENTITY_MASTER")
+    """The master named by VERITAS_ENTITY_MASTER (a CSV path), or None when unset (the generic fallback rules then apply)."""
+    path = os.environ.get("VERITAS_ENTITY_MASTER")
     return _load(path) if path else None

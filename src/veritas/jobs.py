@@ -17,7 +17,7 @@ from .loader import LoadError
 from .pipeline import PipelineError, run
 from .storage import SnapshotStore
 
-log = logging.getLogger("sakshya.jobs")
+log = logging.getLogger("veritas.jobs")
 HEARTBEAT_S = 30.0
 
 

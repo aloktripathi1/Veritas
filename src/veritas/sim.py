@@ -1,5 +1,5 @@
 """Scripted model output for the bundled research_pack: a claims JSON that passes the registry checks and a brief that passes
-validation. Used by the offline tests and by `sakshya-eval` simulations (which are labelled as simulations, never as model quality)."""
+validation. Used by the offline tests and by `veritas-eval` simulations (which are labelled as simulations, never as model quality)."""
 import json
 
 Q = lambda doc, quote, metric, value, period, unit="": {"doc_id": doc, "quote": quote, "metric": metric, "value": value, "period": period, "unit": unit}  # noqa: E731

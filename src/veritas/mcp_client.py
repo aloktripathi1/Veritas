@@ -1,9 +1,9 @@
-"""Minimal MCP client: start `sakshya-mcp` as a subprocess over stdio, list its tools and call them.
+"""Minimal MCP client: start `veritas-mcp` as a subprocess over stdio, list its tools and call them.
 
-    python -m sakshya.mcp_client SRVCABLE . [--company "Sarvottam Cables Ltd"] [--build]
+    python -m veritas.mcp_client SRVCABLE . [--company "Sarvottam Cables Ltd"] [--build]
 
 Screening needs no credentials. --build runs the full pipeline, so the server process needs your LLM settings: the child gets only a
-minimal environment plus the variables named with --pass-env (e.g. --pass-env SAKSHYA_PROVIDER --pass-env ANTHROPIC_API_KEY).
+minimal environment plus the variables named with --pass-env (e.g. --pass-env VERITAS_PROVIDER --pass-env ANTHROPIC_API_KEY).
 Requires the optional `mcp` extra.
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ from mcp.client.stdio import stdio_client
 
 
 @asynccontextmanager
-async def open_session(command: str = sys.executable, args: Sequence[str] = ("-m", "sakshya.mcp_server"),
+async def open_session(command: str = sys.executable, args: Sequence[str] = ("-m", "veritas.mcp_server"),
                        env: dict[str, str] | None = None) -> AsyncIterator[ClientSession]:
     params = StdioServerParameters(command=command, args=list(args), env=env)
     async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
@@ -54,9 +54,9 @@ async def amain(ticker: str, docs_dir: str, company: str, build: bool, pass_env:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="sakshya-mcp-client", description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(prog="veritas-mcp-client", description=__doc__.splitlines()[0])
     ap.add_argument("ticker")
-    ap.add_argument("docs_dir", help="relative to the server's SAKSHYA_DOCS_ROOT")
+    ap.add_argument("docs_dir", help="relative to the server's VERITAS_DOCS_ROOT")
     ap.add_argument("--company", default="Sarvottam Cables Ltd")
     ap.add_argument("--build", action="store_true", help="also build a brief (LLM calls) and re-validate it")
     ap.add_argument("--pass-env", action="append", default=[], metavar="NAME", help="environment variable to pass to the server process")

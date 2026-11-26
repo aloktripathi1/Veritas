@@ -3,13 +3,13 @@ from pathlib import Path
 
 import pytest
 
-from sakshya.evidence import data_gaps, detect_conflicts, run_calculations
-from sakshya.models import Document, Evidence
-from sakshya.ontology import entity_norm, load_ontology
-from sakshya.pipeline import extract_user_message
-from sakshya.validate import metric_family
+from veritas.evidence import data_gaps, detect_conflicts, run_calculations
+from veritas.models import Document, Evidence
+from veritas.ontology import entity_norm, load_ontology
+from veritas.pipeline import extract_user_message
+from veritas.validate import metric_family
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "sakshya"
+SRC = Path(__file__).resolve().parents[1] / "src" / "veritas"
 
 
 def mk(i, m, v, p, entity="", doc="D1", unit=""):

@@ -15,11 +15,11 @@ from fastapi.testclient import TestClient  # noqa: E402
 mock_aws = moto.mock_aws
 from sqlalchemy import update  # noqa: E402
 
-from sakshya.api import create_app  # noqa: E402
-from sakshya.db import RunRow, Store, utcnow  # noqa: E402
-from sakshya.jobs import InlineExecutor, JobRunner  # noqa: E402
-from sakshya.llm import ScriptedLLM  # noqa: E402
-from sakshya.storage import S3SnapshotStore  # noqa: E402
+from veritas.api import create_app  # noqa: E402
+from veritas.db import RunRow, Store, utcnow  # noqa: E402
+from veritas.jobs import InlineExecutor, JobRunner  # noqa: E402
+from veritas.llm import ScriptedLLM  # noqa: E402
+from veritas.storage import S3SnapshotStore  # noqa: E402
 from tests.helpers import dev_settings  # noqa: E402
 from tests.test_pipeline import EXTRACTION, GOOD  # noqa: E402
 
@@ -74,7 +74,7 @@ def test_revoked_key_stops_working_and_only_the_hash_is_stored(pack, db):
     key_id = db.authenticate(key).id
     assert db.revoke_key(key_id) and not db.revoke_key(key_id)
     assert c.get("/stats").status_code == 401
-    from sakshya.db import ApiKeyRow
+    from veritas.db import ApiKeyRow
     with db._sessions() as s:
         assert all(key not in (r.key_hash, r.name) for r in s.query(ApiKeyRow))
 
@@ -275,7 +275,7 @@ def test_storage_outage_does_not_lose_the_run(pack, db):
 
 # ---------- admin CLI and provider guard ----------
 def test_admin_cli_creates_a_working_key_and_prints_it_once(tmp_path, monkeypatch, capsys, pack):
-    from sakshya.admin import main
+    from veritas.admin import main
     url = f"sqlite:///{tmp_path / 'admin.db'}"
     monkeypatch.setenv("DATABASE_URL", url)
     assert main(["create-key", "--name", "ops", "--rate-per-min", "5", "--daily-usd", "0.25"]) == 0
@@ -289,16 +289,16 @@ def test_admin_cli_creates_a_working_key_and_prints_it_once(tmp_path, monkeypatc
 
 
 def test_claude_cli_provider_is_refused_in_production(monkeypatch):
-    from sakshya.llm import LLMError, make_llm
-    monkeypatch.setenv("SAKSHYA_PROVIDER", "claude-cli")
-    monkeypatch.setenv("SAKSHYA_ENV", "production")
+    from veritas.llm import LLMError, make_llm
+    monkeypatch.setenv("VERITAS_PROVIDER", "claude-cli")
+    monkeypatch.setenv("VERITAS_ENV", "production")
     with pytest.raises(LLMError, match="development only"):
         make_llm()
 
 
 def test_default_provider_is_the_api_with_an_api_model_id(monkeypatch):
-    from sakshya.llm import AnthropicLLM, make_llm
-    for k in ("SAKSHYA_PROVIDER", "SAKSHYA_MODEL"):
+    from veritas.llm import AnthropicLLM, make_llm
+    for k in ("VERITAS_PROVIDER", "VERITAS_MODEL"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-real")
     m = make_llm()
@@ -306,13 +306,13 @@ def test_default_provider_is_the_api_with_an_api_model_id(monkeypatch):
 
 
 def test_version_endpoint_reports_the_build(pack, db, monkeypatch):
-    monkeypatch.setenv("SAKSHYA_GIT_SHA", "abc123")
+    monkeypatch.setenv("VERITAS_GIT_SHA", "abc123")
     c, _ = app_for(db, pack)
     assert TestClient(c.app).get("/version").json()["sha"] == "abc123"
 
 
 def test_admin_can_create_the_first_key_on_a_brand_new_database(tmp_path, monkeypatch, capsys):
-    from sakshya.admin import main
+    from veritas.admin import main
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'fresh.db'}")
     assert main(["create-key", "--name", "first"]) == 0
     assert "API key (shown once)" in capsys.readouterr().out

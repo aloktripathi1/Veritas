@@ -12,9 +12,9 @@ pytest.importorskip("httpx")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from sakshya.api import create_app  # noqa: E402
-from sakshya.db import Store  # noqa: E402
-from sakshya.llm import ScriptedLLM  # noqa: E402
+from veritas.api import create_app  # noqa: E402
+from veritas.db import Store  # noqa: E402
+from veritas.llm import ScriptedLLM  # noqa: E402
 from tests.helpers import dev_settings  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,5 +61,5 @@ def test_js_helpers_escape_markup_and_render_citations():
 
 def test_css_lets_the_hidden_attribute_win():
     # `main{display:grid}` would otherwise override [hidden] and show the key gate and the app together (seen in a browser)
-    css = (ROOT / "src" / "sakshya" / "web" / "app.css").read_text(encoding="utf-8")
+    css = (ROOT / "src" / "veritas" / "web" / "app.css").read_text(encoding="utf-8")
     assert "[hidden]{display:none!important}" in css

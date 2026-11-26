@@ -18,7 +18,7 @@ from .models import Document
 
 @lru_cache(maxsize=1)
 def different_entity_words() -> frozenset[str]:
-    raw = yaml.safe_load(resources.files("sakshya").joinpath("data", "identity.yaml").read_text(encoding="utf-8"))
+    raw = yaml.safe_load(resources.files("veritas").joinpath("data", "identity.yaml").read_text(encoding="utf-8"))
     return frozenset(raw["different_entity_words"])
 
 

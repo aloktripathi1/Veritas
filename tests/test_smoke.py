@@ -13,9 +13,9 @@ pytest.importorskip("langgraph")
 
 import uvicorn  # noqa: E402
 
-from sakshya.api import create_app  # noqa: E402
-from sakshya.db import Store  # noqa: E402
-from sakshya.llm import ScriptedLLM  # noqa: E402
+from veritas.api import create_app  # noqa: E402
+from veritas.db import Store  # noqa: E402
+from veritas.llm import ScriptedLLM  # noqa: E402
 from tests.helpers import dev_settings  # noqa: E402
 from tests.test_pipeline import EXTRACTION, GOOD  # noqa: E402
 from tests.test_service import UsageLLM  # noqa: E402
@@ -77,7 +77,7 @@ def test_smoke_fails_when_the_key_is_wrong(server, monkeypatch, capsys):
 
 
 def test_smoke_waits_for_the_expected_build(server, monkeypatch, capsys):
-    monkeypatch.setenv("SAKSHYA_GIT_SHA", "deadbeef")
+    monkeypatch.setenv("VERITAS_GIT_SHA", "deadbeef")
     base, key = server(ScriptedLLM([]), demo_mode=True)
     assert run_smoke(monkeypatch, base, key, "--expect-sha", "deadbeef") == 0
     assert "PASS  new build is live" in capsys.readouterr().out

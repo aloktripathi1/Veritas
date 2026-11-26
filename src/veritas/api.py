@@ -2,7 +2,7 @@
 
 Every route except /healthz needs an API key (Authorization: Bearer <key>, or X-API-Key). Keys carry a per-minute rate limit and a
 daily token and USD budget kept in the database; a run is refused when the budget cannot cover it. Jobs run on a bounded in-process
-pool, are persisted to SQL, and runs a dead process left behind are reconciled at startup. SAKSHYA_DEMO_MODE serves cached briefs
+pool, are persisted to SQL, and runs a dead process left behind are reconciled at startup. VERITAS_DEMO_MODE serves cached briefs
 and never calls an LLM. Configuration comes from environment variables only (see config.py). Requires the `api` extra.
 """
 from __future__ import annotations
@@ -38,7 +38,7 @@ from .paths import PathError, default_docs_root, resolve_docs_dir
 from .pipeline import validate_against_registry
 from .validate import Metrics
 
-log = logging.getLogger("sakshya.api")
+log = logging.getLogger("veritas.api")
 MAX_BRIEF_CHARS = 50_000
 DEMO_DIR = ("data", "demo")
 
@@ -46,7 +46,7 @@ DEMO_DIR = ("data", "demo")
 class BriefRequest(BaseModel):
     ticker: str = Field(min_length=1, max_length=32, examples=["SRVCABLE"])
     company: str = Field(min_length=1, max_length=200, examples=["Sarvottam Cables Ltd"])
-    docs_dir: str = Field(min_length=1, max_length=1000, description="relative to SAKSHYA_DOCS_ROOT, or absolute inside it")
+    docs_dir: str = Field(min_length=1, max_length=1000, description="relative to VERITAS_DOCS_ROOT, or absolute inside it")
     use_entailment: bool = True
     engine: Literal["graph", "classic"] = "graph"
 
@@ -94,7 +94,7 @@ class ValidateOut(BaseModel):
 def seed_demo(db: Store) -> int:
     """Insert the recorded demo briefs shipped as package data (idempotent). They are real outputs of a recorded run, labelled source=demo."""
     n = 0
-    root = resources.files("sakshya").joinpath(*DEMO_DIR)
+    root = resources.files("veritas").joinpath(*DEMO_DIR)
     for d in root.iterdir():
         if not d.is_dir():
             continue
@@ -130,7 +130,7 @@ def create_app(llm: LLM | Callable[[], LLM] | None = None, store: Store | None =
         if owned:
             db.close()      # a store passed in by the caller stays the caller's to close
 
-    app = FastAPI(title="Sakshya API", version="0.1.0", description="Evidence-cited research briefs with deterministic validation.", lifespan=lifespan)
+    app = FastAPI(title="Veritas API", version="0.1.0", description="Evidence-cited research briefs with deterministic validation.", lifespan=lifespan)
     if cfg.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=list(cfg.cors_origins), allow_methods=["GET", "POST"], allow_headers=["Authorization", "X-API-Key", "Content-Type", "Idempotency-Key"])
 
@@ -169,7 +169,7 @@ def create_app(llm: LLM | Callable[[], LLM] | None = None, store: Store | None =
     def ui_response(name: str) -> Response:
         if name not in ui_files:
             raise HTTPException(404, "not found")
-        body = resources.files("sakshya").joinpath("web", name).read_bytes()
+        body = resources.files("veritas").joinpath("web", name).read_bytes()
         return Response(body, media_type=ui_files[name], headers={"Content-Security-Policy": csp, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
                                                                  "Cache-Control": "no-cache"})
 
@@ -193,7 +193,7 @@ def create_app(llm: LLM | Callable[[], LLM] | None = None, store: Store | None =
     @app.get("/version", tags=["ops"])
     def version() -> dict[str, str]:
         """Which build is running; CI polls this to know a deploy went live before it runs the smoke test."""
-        return {"version": app.version, "sha": os.environ.get("SAKSHYA_GIT_SHA", "unknown")}
+        return {"version": app.version, "sha": os.environ.get("VERITAS_GIT_SHA", "unknown")}
 
     @app.get("/me/usage", tags=["ops"])
     def my_usage(key: ApiKey = Depends(auth)) -> dict[str, Any]:
@@ -289,9 +289,9 @@ def create_app(llm: LLM | Callable[[], LLM] | None = None, store: Store | None =
 
 def main() -> None:
     import uvicorn
-    configure_logging(os.environ.get("SAKSHYA_LOG_LEVEL", "INFO"))
-    uvicorn.run(create_app(), host=os.environ.get("SAKSHYA_HOST", "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"),
-                port=int(os.environ.get("PORT") or os.environ.get("SAKSHYA_PORT", "8000")), log_config=None)
+    configure_logging(os.environ.get("VERITAS_LOG_LEVEL", "INFO"))
+    uvicorn.run(create_app(), host=os.environ.get("VERITAS_HOST", "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"),
+                port=int(os.environ.get("PORT") or os.environ.get("VERITAS_PORT", "8000")), log_config=None)
 
 
 if __name__ == "__main__":

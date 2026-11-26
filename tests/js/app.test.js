@@ -1,4 +1,4 @@
-const a = require(require("path").join(__dirname, "../../src/sakshya/web/app.js"));
+const a = require(require("path").join(__dirname, "../../src/veritas/web/app.js"));
 const assert = require("assert");
 assert.strictEqual(a.esc('<img src=x onerror="alert(1)">'), "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
 const h = a.mdToHtml("## Snapshot\nRevenue **rose** [E01][C2].\n- bullet <script>alert(1)</script> [E03]\n\n_Audit: x_");

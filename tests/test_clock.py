@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from sakshya.clock import FixedClock, SystemClock, resolve_today
-from sakshya.llm import ScriptedLLM
-from sakshya.pipeline import run
-from sakshya.sim import EXTRACTION, GOOD
+from veritas.clock import FixedClock, SystemClock, resolve_today
+from veritas.llm import ScriptedLLM
+from veritas.pipeline import run
+from veritas.sim import EXTRACTION, GOOD
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "sakshya"
+SRC = Path(__file__).resolve().parents[1] / "src" / "veritas"
 
 
 def test_no_source_file_hardcodes_a_run_date():

@@ -18,12 +18,12 @@ def resolve_docs_dir(root: Path, docs_dir: str) -> Path:
     except (OSError, ValueError, RuntimeError) as e:
         raise PathError(f"Invalid docs_dir: {e}") from e
     if not p.is_relative_to(root):
-        raise PathError(f"docs_dir must be inside the allowed root ({root}); set SAKSHYA_DOCS_ROOT to change it")
+        raise PathError(f"docs_dir must be inside the allowed root ({root}); set VERITAS_DOCS_ROOT to change it")
     if not p.is_dir():
         raise PathError(f"docs_dir does not exist or is not a directory: {p}")
     return p
 
 
 def default_docs_root() -> Path:
-    """SAKSHYA_DOCS_ROOT, else ./research_pack relative to the working directory (never a path derived from the source tree)."""
-    return Path(os.environ.get("SAKSHYA_DOCS_ROOT") or "research_pack").expanduser().resolve()
+    """VERITAS_DOCS_ROOT, else ./research_pack relative to the working directory (never a path derived from the source tree)."""
+    return Path(os.environ.get("VERITAS_DOCS_ROOT") or "research_pack").expanduser().resolve()

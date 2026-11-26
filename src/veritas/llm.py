@@ -8,7 +8,7 @@ import tempfile
 import time
 from typing import Callable, Protocol
 
-log = logging.getLogger("sakshya.llm")
+log = logging.getLogger("veritas.llm")
 
 
 class LLM(Protocol):
@@ -132,15 +132,15 @@ def load_dotenv(path: str = ".env") -> None:
 
 def make_llm() -> LLM:
     load_dotenv()
-    provider = os.environ.get("SAKSHYA_PROVIDER", "anthropic")
-    model = os.environ.get("SAKSHYA_MODEL", "claude-sonnet-5-5")
+    provider = os.environ.get("VERITAS_PROVIDER", "anthropic")
+    model = os.environ.get("VERITAS_MODEL", "claude-sonnet-5-5")
     if provider == "anthropic":
         return AnthropicLLM(model)
     if provider == "claude-cli":
-        if os.environ.get("SAKSHYA_ENV", "development").lower() == "production":
-            raise LLMError("the claude-cli provider is for local development only and is refused when SAKSHYA_ENV=production")
-        return RetryingLLM(ClaudeCLILLM(os.environ.get("SAKSHYA_MODEL", "sonnet")), retries=int(os.environ.get("SAKSHYA_RETRIES", "2")))
-    raise LLMError(f"Unknown SAKSHYA_PROVIDER {provider!r}")
+        if os.environ.get("VERITAS_ENV", "development").lower() == "production":
+            raise LLMError("the claude-cli provider is for local development only and is refused when VERITAS_ENV=production")
+        return RetryingLLM(ClaudeCLILLM(os.environ.get("VERITAS_MODEL", "sonnet")), retries=int(os.environ.get("VERITAS_RETRIES", "2")))
+    raise LLMError(f"Unknown VERITAS_PROVIDER {provider!r}")
 
 
 def timed(fn, *a):

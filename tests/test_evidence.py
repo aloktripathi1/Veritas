@@ -1,8 +1,8 @@
 import pytest
 
-from sakshya import calc
-from sakshya.evidence import build_registry, detect_conflicts, parse_claims, run_calculations
-from sakshya.loader import load_documents
+from veritas import calc
+from veritas.evidence import build_registry, detect_conflicts, parse_claims, run_calculations
+from veritas.loader import load_documents
 
 
 def test_calc_functions():
@@ -50,7 +50,7 @@ def test_parser_salvages_truncated_json():
 
 
 def test_conflict_detection_and_period_scoping(pack):
-    from sakshya.models import Evidence
+    from veritas.models import Evidence
     mk = lambda i, doc, m, v, p, u="": Evidence(evidence_id=i, doc_id=doc, line_start=1, line_end=1, quote="q", metric=m, value=v, period=p, unit=u)
     docs, _ = load_documents(pack)
     by = {d.doc_id: d for d in docs}
@@ -67,7 +67,7 @@ def test_conflict_detection_and_period_scoping(pack):
 
 
 def test_calculations_denominator_and_capex():
-    from sakshya.models import Evidence
+    from veritas.models import Evidence
     mk = lambda i, m, v, p, u="": Evidence(evidence_id=i, doc_id="D8", line_start=1, line_end=1, quote="q", metric=m, value=v, period=p, unit=u)
     ev = [mk("E01", "promoter_holding_pct", 58.2, "Jun 2026"), mk("E02", "promoter_pledge_pct_of_promoter_holding", 4.1, "Jun 2026"),
           mk("E03", "capex_total", 620, "total"), mk("E04", "capex_pct_spent", 70, "to date"),
@@ -78,7 +78,7 @@ def test_calculations_denominator_and_capex():
 
 
 def test_growth_conflict_reported_once_with_all_sources(pack):
-    from sakshya.models import Evidence
+    from veritas.models import Evidence
     mk = lambda i, doc, m, v, p, u="": Evidence(evidence_id=i, doc_id=doc, line_start=1, line_end=1, quote="q", metric=m, value=v, period=p, unit=u)
     docs, _ = load_documents(pack)
     by = {d.doc_id: d for d in docs}

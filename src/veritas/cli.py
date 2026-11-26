@@ -14,12 +14,12 @@ from .render import render
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="sakshya", description="Sakshya: evidence-grounded stock research brief")
+    ap = argparse.ArgumentParser(prog="veritas", description="Veritas: evidence-grounded stock research brief")
     ap.add_argument("ticker")
     ap.add_argument("docs_dir")
     ap.add_argument("--mode", choices=MODES, default="robust")
     ap.add_argument("--engine", choices=("classic", "graph"), default="classic", help="classic: hand-written pipeline; graph: LangGraph (robust mode only, needs the [graph] extra)")
-    ap.add_argument("--company", default=None, help="exact legal name used for identity checks; default: looked up from SAKSHYA_ENTITY_MASTER by ticker")
+    ap.add_argument("--company", default=None, help="exact legal name used for identity checks; default: looked up from VERITAS_ENTITY_MASTER by ticker")
     ap.add_argument("--today", default=None, help="ISO date; default is today (UTC)")
     ap.add_argument("--system-prompt", help="override prompts/system.md (used for ablations only)")
     ap.add_argument("--quiet", action="store_true", help="do not print progress while running")
@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     if not a.company:
         ent = (default_master() or EntityMaster()).by_symbol(a.ticker)
         if ent is None:
-            print(f"ERROR: --company is required: {a.ticker} is not in the entity master (SAKSHYA_ENTITY_MASTER)", file=sys.stderr)
+            print(f"ERROR: --company is required: {a.ticker} is not in the entity master (VERITAS_ENTITY_MASTER)", file=sys.stderr)
             return 2
         a.company = ent.legal_name
     progress = None if a.quiet else (lambda m: print(m, flush=True))

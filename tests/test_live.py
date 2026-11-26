@@ -4,9 +4,9 @@ import shutil
 
 import pytest
 
-from sakshya.llm import load_dotenv, make_llm
-from sakshya.pipeline import run
-from sakshya.validate import DISTANCE, REC
+from veritas.llm import load_dotenv, make_llm
+from veritas.pipeline import run
+from veritas.validate import DISTANCE, REC
 
 pytestmark = pytest.mark.live
 

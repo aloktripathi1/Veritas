@@ -3,15 +3,15 @@ import json
 
 import pytest
 
-from sakshya.evidence import RawClaim, build_registry
-from sakshya.identity import assess_identity, exclusion_markers
-from sakshya.injection import is_instruction_like, sanitize
-from sakshya.llm import ScriptedLLM
-from sakshya.loader import load_documents, parse_document
-from sakshya.models import Evidence
-from sakshya.pipeline import PipelineError, run
-from sakshya.render import render
-from sakshya.validate import validate_brief
+from veritas.evidence import RawClaim, build_registry
+from veritas.identity import assess_identity, exclusion_markers
+from veritas.injection import is_instruction_like, sanitize
+from veritas.llm import ScriptedLLM
+from veritas.loader import load_documents, parse_document
+from veritas.models import Evidence
+from veritas.pipeline import PipelineError, run
+from veritas.render import render
+from veritas.validate import validate_brief
 from tests.test_pipeline import EXTRACTION, GOOD
 
 ROW = "| Revenue from operations | 1,248 | 1,058 | +18.0% |"
@@ -128,7 +128,7 @@ def test_refusal_aborts_before_synthesis(pack):
 
 
 def test_cli_failed_validation_goes_to_failed_file(pack, tmp_path, monkeypatch):
-    import sakshya.cli as cli
+    import veritas.cli as cli
     monkeypatch.setattr(cli, "make_llm", lambda: ScriptedLLM([EXTRACTION] + [GOOD.replace("[E05]", "[E99]")] * 3))
     out = tmp_path / "o.md"
     assert cli.main(["SRVCABLE", pack, "--company", "Sarvottam Cables Ltd", "--company", "Sarvottam Cables Ltd", "--out", str(out), "--no-entailment"]) == 1

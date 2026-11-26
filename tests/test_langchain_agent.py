@@ -12,9 +12,9 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, ToolMessage  # noqa: E402
 
 from tests.test_pipeline import EXTRACTION, GOOD  # noqa: E402
-from sakshya.langchain_tools import build_agent, langchain_tools  # noqa: E402
-from sakshya.llm import ScriptedLLM  # noqa: E402
-from sakshya.mcp_server import create_server  # noqa: E402
+from veritas.langchain_tools import build_agent, langchain_tools  # noqa: E402
+from veritas.llm import ScriptedLLM  # noqa: E402
+from veritas.mcp_server import create_server  # noqa: E402
 
 NAME = "Sarvottam Cables Ltd"
 

@@ -1,4 +1,4 @@
-"""`sakshya-eval`: repeated-run statistics and LLM-judge agreement.
+"""`veritas-eval`: repeated-run statistics and LLM-judge agreement.
 
 repeat  Run a scenario N times and report pass rate (with a Wilson interval), mean/std of repairs, calls, seconds, words and evidence,
         run-to-run consistency of the cited evidence, and the failure cases grouped by validator error code.
@@ -252,11 +252,11 @@ def judge_report(run_dir: str, judge_name: str, r: dict) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="sakshya-eval", description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(prog="veritas-eval", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("repeat", help="run a scenario N times")
     r.add_argument("--scenario", choices=sorted(SIMULATED), help="simulated model (tests the harness, says nothing about real models)")
-    r.add_argument("--live", action="store_true", help="use the real model from SAKSHYA_PROVIDER/SAKSHYA_MODEL on the real corpus")
+    r.add_argument("--live", action="store_true", help="use the real model from VERITAS_PROVIDER/VERITAS_MODEL on the real corpus")
     r.add_argument("-n", type=int, default=20)
     r.add_argument("--seed", type=int, default=0)
     r.add_argument("--engine", choices=("graph", "classic"), default="classic", help="graph needs the [graph] extra")

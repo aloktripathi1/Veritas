@@ -24,7 +24,7 @@ from sqlalchemy.pool import StaticPool
 from .evidence import Calc
 from .models import Conflict, Evidence, Issue
 
-DEFAULT_URL = "sqlite:///sakshya.db"     # development and tests only; production requires DATABASE_URL (see config.py)
+DEFAULT_URL = "sqlite:///veritas.db"     # development and tests only; production requires DATABASE_URL (see config.py)
 MIGRATION_LOCK_KEY = 7_203_411_001          # pg_advisory_lock key shared by every replica that migrates at start
 STATUSES = ("queued", "running", "done", "failed")
 

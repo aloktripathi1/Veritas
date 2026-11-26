@@ -2,17 +2,17 @@
 # The credentials below are throwaway local defaults for this compose network only; real secrets are never committed.
 #   export ANTHROPIC_API_KEY=...     # only needed for live runs; read from your shell
 #   docker compose up --build
-#   docker compose exec api sakshya-admin create-key --name local     # prints a key once
+#   docker compose exec api veritas-admin create-key --name local     # prints a key once
 services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: sakshya
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sakshya-local}
-      POSTGRES_DB: sakshya
+      POSTGRES_USER: veritas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-veritas-local}
+      POSTGRES_DB: veritas
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sakshya -d sakshya"]
+      test: ["CMD-SHELL", "pg_isready -U veritas -d veritas"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -21,8 +21,8 @@ services:
     image: minio/minio:latest
     command: server /data
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-sakshya-local}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-sakshya-local-secret}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-veritas-local}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-veritas-local-secret}
     volumes: ["miniodata:/data"]
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
@@ -34,10 +34,10 @@ services:
     image: minio/mc:latest
     depends_on: {minio: {condition: service_healthy}}
     entrypoint: >
-      /bin/sh -c "mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} && mc mb --ignore-existing local/sakshya"
+      /bin/sh -c "mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} && mc mb --ignore-existing local/veritas"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-sakshya-local}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-sakshya-local-secret}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-veritas-local}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-veritas-local-secret}
 
   api:
     build: .
@@ -45,15 +45,15 @@ services:
       db: {condition: service_healthy}
       bucket: {condition: service_completed_successfully}
     environment:
-      SAKSHYA_ENV: production
-      DATABASE_URL: postgresql://sakshya:${POSTGRES_PASSWORD:-sakshya-local}@db:5432/sakshya
-      SAKSHYA_S3_BUCKET: sakshya
-      SAKSHYA_S3_ENDPOINT_URL: http://minio:9000
-      SAKSHYA_S3_REGION: us-east-1
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-sakshya-local}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-sakshya-local-secret}
+      VERITAS_ENV: production
+      DATABASE_URL: postgresql://veritas:${POSTGRES_PASSWORD:-veritas-local}@db:5432/veritas
+      VERITAS_S3_BUCKET: veritas
+      VERITAS_S3_ENDPOINT_URL: http://minio:9000
+      VERITAS_S3_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-veritas-local}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-veritas-local-secret}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      SAKSHYA_DEMO_MODE: ${SAKSHYA_DEMO_MODE:-false}
+      VERITAS_DEMO_MODE: ${VERITAS_DEMO_MODE:-false}
     ports: ["8000:8000"]
 
 volumes:

@@ -1,4 +1,4 @@
-/* Sakshya UI. No build step, no dependencies. Every value from the server is inserted with textContent or escaped first;
+/* Veritas UI. No build step, no dependencies. Every value from the server is inserted with textContent or escaped first;
    the page is served with a CSP that forbids inline script, so a malicious brief or quote cannot run code. */
 "use strict";
 
@@ -39,7 +39,7 @@ if (typeof module !== "undefined") { module.exports = { esc, inline, mdToHtml, f
 if (typeof document !== "undefined") {
   (function () {
     const $ = (id) => document.getElementById(id);
-    const KEY = "sakshya_key";
+    const KEY = "veritas_key";
     let key = null;
     try { key = sessionStorage.getItem(KEY); } catch (e) { key = null; }
     let current = null;       // {run, evidence, calcs, conflicts}

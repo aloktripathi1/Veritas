@@ -3,11 +3,11 @@
 Resume point for a fresh session. Last updated: 2026-11-26.
 
 ## State
-- Branches: `phase-0-fixes-rename` (P0 commits) and `d0-free-deploy` (stacked on it: D0 code). `main` is untouched. Nothing is pushed.
+- All work is merged into `main` (see git log). Branches `phase-0-fixes-rename` and `d0-free-deploy` were the working branches.
 - P0 is done and verified offline. D0 **code** is done and verified offline. D0 **deployment has not happened**: no Render, Neon, R2 or GitHub secrets exist yet, and Docker is not installed on this machine.
 - Next gate: you create the accounts and set secrets (docs/deploy.md), then confirm. I never see secret values.
 - Order (amended): P0, D0, P1, D1, P2, P3, P4, P5 (AWS), P6, P7. The brief for P6 and P7 is still incomplete.
-- Project name is the placeholder **Sakshya** (no name was supplied). One `sed` pass renames it; the old name survives only in CHANGELOG.md.
+- Name: **Veritas** (kept, as you asked). A trial rename was reverted before the merge to `main`.
 
 ## What was run (numbers from this session)
 | Check | Result | Command |
@@ -15,7 +15,7 @@ Resume point for a fresh session. Last updated: 2026-11-26.
 | Full suite, all extras (Python 3.14.4 venv) | **230 passed, 2 skipped, 1 deselected (live)**; the 2 skipped need `TEST_DATABASE_URL` | `python -m pytest -q` |
 | Same, strict resource warnings | 230 passed, 2 skipped | `-W error::ResourceWarning` |
 | No extras (system Python) | 132 passed, 17 skipped | `python3 -m pytest -q` |
-| Coverage | 92% overall (`config`, `identity`, `graph` 100%; `db` 97%; `api` 92%; `llm` 67%). Migration files report 0%: Alembic runs them, coverage does not record it; uninvestigated, as before | `--cov=sakshya` |
+| Coverage | 92% overall (`config`, `identity`, `graph` 100%; `db` 97%; `api` 92%; `llm` 67%). Migration files report 0%: Alembic runs them, coverage does not record it; uninvestigated, as before | `--cov=veritas` |
 | Ruff | clean | `ruff check .` |
 | Smoke script vs a real uvicorn on loopback | 4 tests pass (demo mode, live run with tokens and cost, wrong key, build-SHA wait) | `tests/test_smoke.py` |
 | Baseline before any change | 136 passed, ruff clean | start of session |
@@ -43,25 +43,25 @@ Resume point for a fresh session. Last updated: 2026-11-26.
 | 2 corpus text, first-match calcs, fixed metrics | `data/metrics.yaml` ontology (metrics, families, point-in-time, gap checks, declarative calculations); calculations and conflicts scoped per entity, document and period; the extraction prompt lists keys from the ontology | `tests/test_ontology.py` |
 | 3 `OTHER_ENTITY` regex | `entities.py` entity master (ISIN, symbol, aliases, CSV), longest-name masking, case-sensitive ticker match, generic fallback word list in `data/identity.yaml`; `--company` no longer defaults to one company | `tests/test_identity.py` (Tata Motors Finance Services, Infosys BPM Services, Reliance Industries Services, with and without the master) |
 | 4 years 1900 to 2100 dropped | a bare year is skipped only with a date cue before it; "2,000 crore", "1,950" and "1950 crore" are checked | `tests/test_validate.py` |
-| 7 hygiene | `examples/` for evidence.json, output.md, runs/; requirements split into runtime, dev, adapters; prompts are package data; docs root is `./research_pack` or `SAKSHYA_DOCS_ROOT`; `.env.example` defaults to `anthropic`; README is 92 lines; rename done | existing tests updated |
+| 7 hygiene | `examples/` for evidence.json, output.md, runs/; requirements split into runtime, dev, adapters; prompts are package data; docs root is `./research_pack` or `VERITAS_DOCS_ROOT`; `.env.example` defaults to `anthropic`; README is 92 lines; rename done | existing tests updated |
 
 Limits of the fixes:
-- The entity master in tests is a **synthetic fixture** (made-up ISINs). The real master comes from an official source in P1. Until then `SAKSHYA_ENTITY_MASTER` is unset and the generic fallback applies: a word list (`services`, `finance`, `bpm`, `network`...), generic but still a heuristic.
+- The entity master in tests is a **synthetic fixture** (made-up ISINs). The real master comes from an official source in P1. Until then `VERITAS_ENTITY_MASTER` is unset and the generic fallback applies: a word list (`services`, `finance`, `bpm`, `network`...), generic but still a heuristic.
 - Year handling is a heuristic. A bare "2024" with no cue and no unit is ambiguous; "a 2024 news report" and "the 2025 budget" are treated as dates, "revenue of 1950" as a number.
 - Entity scoping depends on the model filling `entity` consistently. Generic labels ("the company", "management") map to the subject; any other label becomes a separate entity, so a model that invents a different label for the subject would hide a conflict. Not measured.
 - Defect 5 (period binding beyond markdown tables) is not done: it is P4. The service half of defect 6 is D0 (done) and P5 (SQS, ECS, migrations as a task).
 
 ## What changed (D0 code)
-- `config.py`: environment-only settings. `SAKSHYA_ENV=production` refuses SQLite, a missing bucket and zero token prices. URLs are normalised and TLS is required for non-local hosts.
+- `config.py`: environment-only settings. `VERITAS_ENV=production` refuses SQLite, a missing bucket and zero token prices. URLs are normalised and TLS is required for non-local hosts.
 - `db.py` + migration `0003`: API keys (hash only), per-minute rate windows, per-day usage with reservations, run columns (attempts, heartbeat, tokens, cost, artifact hash, idempotency key, source), `pg_advisory_lock` around migrations, `claim`, `heartbeat`, `reconcile`.
-- `jobs.py`: bounded thread pool, 30 s heartbeat, startup `recover()`. `api.py`: auth on every route except `/healthz` and `/version`, rate limit, idempotency, queue cap, body-size limit, budget reserve and settle, `DEMO_MODE`, artifact endpoint. `storage.py`: content-hashed `SnapshotStore` (local, S3 with `endpoint_url`). `admin.py`: `sakshya-admin`.
-- Web UI (`src/sakshya/web/`, served at `/` and `/ui/*`): checked in Chrome against a local demo-mode server (login, brief, hover tooltip with the quote, conflicts tab, no console errors). That check found and fixed a bug (`[hidden]` overridden by `display:grid`). Not checked: a live run from the UI, the Evidence/Calculations/Run tabs visually, phone width, Firefox/Safari. P6 (SPA on static hosting, trace viewer, change feed, eval dashboard) is still open.
-- `sakshya-admin create-key` now migrates a brand-new database first (it failed on one; found while testing the UI).
+- `jobs.py`: bounded thread pool, 30 s heartbeat, startup `recover()`. `api.py`: auth on every route except `/healthz` and `/version`, rate limit, idempotency, queue cap, body-size limit, budget reserve and settle, `DEMO_MODE`, artifact endpoint. `storage.py`: content-hashed `SnapshotStore` (local, S3 with `endpoint_url`). `admin.py`: `veritas-admin`.
+- Web UI (`src/veritas/web/`, served at `/` and `/ui/*`): checked in Chrome against a local demo-mode server (login, brief, hover tooltip with the quote, conflicts tab, no console errors). That check found and fixed a bug (`[hidden]` overridden by `display:grid`). Not checked: a live run from the UI, the Evidence/Calculations/Run tabs visually, phone width, Firefox/Safari. P6 (SPA on static hosting, trace viewer, change feed, eval dashboard) is still open.
+- `veritas-admin create-key` now migrates a brand-new database first (it failed on one; found while testing the UI).
 - `Dockerfile` (multi-stage, non-root uid 10001, healthcheck, `GIT_SHA`), `docker-compose.yml` (Postgres + MinIO), `render.yaml`, `.github/workflows/ci.yml`, `scripts/smoke.py`, `docs/deploy.md`, ADR 011.
-- The `claude-cli` provider is refused when `SAKSHYA_ENV=production`.
+- The `claude-cli` provider is refused when `VERITAS_ENV=production`.
 
 ## Risks
-1. Budget enforcement depends on `SAKSHYA_PRICE_*`; wrong prices mean wrong USD accounting. The token budget is independent of price.
+1. Budget enforcement depends on `VERITAS_PRICE_*`; wrong prices mean wrong USD accounting. The token budget is independent of price.
 2. In-process jobs on a free instance can be killed at any restart. Reconciliation reruns from the start, so a run can be paid for twice: the dead attempt's tokens are not recorded because the process died before settling.
 3. Render's "uncommonly high service-initiated traffic" suspension could in principle be triggered by Neon, R2 and Anthropic calls. Volume here is small; Render publishes no number.
 4. Neon's 5 minute scale-to-zero plus Render's 15 minute spin-down means the first request after idle pays both wake-ups. Not measured.
@@ -80,7 +80,7 @@ Limits of the fixes:
 
 ## Questions that block the next step
 1. Confirm the Render, Neon and R2 accounts exist and the secrets from docs/deploy.md are set. Then I can push the branches, let CI run, and report the measured cold start and the live smoke result.
-2. Name: keep **Sakshya** or give the real one.
+2. (Name settled: Veritas.)
 3. Anthropic key and spend: total USD cap through D1 and a per-day cap for the deployed key (code defaults: $1.00 and 300,000 tokens per key per day).
 4. Public or private deployment, and whether briefs need a "not investment advice" notice.
 5. Data sources you may legally use for P1 and D1 (BSE API, NSE feed, paid vendor, company IR pages, or none: manual PDF upload).

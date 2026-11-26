@@ -11,11 +11,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from sakshya.injection import is_instruction_like  # noqa: E402
-from sakshya.llm import make_llm  # noqa: E402
-from sakshya.pipeline import run  # noqa: E402
-from sakshya.render import render  # noqa: E402
-from sakshya.validate import DISTANCE, REC  # noqa: E402
+from veritas.injection import is_instruction_like  # noqa: E402
+from veritas.llm import make_llm  # noqa: E402
+from veritas.pipeline import run  # noqa: E402
+from veritas.render import render  # noqa: E402
+from veritas.validate import DISTANCE, REC  # noqa: E402
 
 FIXED_DAY = "2026-09-23"   # the recorded runs were made against the sample pack on this date
 
