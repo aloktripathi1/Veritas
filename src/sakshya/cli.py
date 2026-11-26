@@ -5,6 +5,7 @@ import json
 import sys
 from pathlib import Path
 
+from .clock import resolve_today
 from .llm import LLMError, make_llm
 from .loader import LoadError
 from .pipeline import MODES, PipelineError, run
@@ -18,7 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mode", choices=MODES, default="robust")
     ap.add_argument("--engine", choices=("classic", "graph"), default="classic", help="classic: hand-written pipeline; graph: LangGraph (robust mode only, needs the [graph] extra)")
     ap.add_argument("--company", default="Sarvottam Cables Ltd", help="exact legal name used for identity checks")
-    ap.add_argument("--today", default="2026-09-23")
+    ap.add_argument("--today", default=None, help="ISO date; default is today (UTC)")
     ap.add_argument("--system-prompt", help="override prompts/system.md (used for ablations only)")
     ap.add_argument("--quiet", action="store_true", help="do not print progress while running")
     ap.add_argument("--no-entailment", action="store_true", help="skip the advisory LLM citation-support check")
@@ -28,6 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.engine == "graph" and a.mode != "robust":
         print(f"ERROR: --engine graph only supports --mode robust (got {a.mode})", file=sys.stderr)
         return 2
+    today = resolve_today(a.today)
     progress = None if a.quiet else (lambda m: print(m, flush=True))
     try:
         if a.engine == "graph":
@@ -36,16 +38,16 @@ def main(argv: list[str] | None = None) -> int:
             except ImportError:
                 print("ERROR: --engine graph needs the optional dependency: pip install '.[graph]'", file=sys.stderr)
                 return 2
-            res = run_graph(a.ticker, a.company, a.docs_dir, make_llm(), a.today, a.system_prompt, not a.no_entailment, progress)
+            res = run_graph(a.ticker, a.company, a.docs_dir, make_llm(), today, a.system_prompt, not a.no_entailment, progress)
         else:
-            res = run(a.mode, a.ticker, a.company, a.docs_dir, make_llm(), a.today, a.system_prompt, not a.no_entailment, progress)
+            res = run(a.mode, a.ticker, a.company, a.docs_dir, make_llm(), today, a.system_prompt, not a.no_entailment, progress)
     except (LoadError, LLMError, PipelineError) as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 2
     out_path = Path(a.out)
     if not res.validation.ok:   # never leave a failed brief where a good one is expected
         out_path = out_path.with_name(out_path.name + ".FAILED")
-    out_path.write_text(render(res, a.ticker, a.today), encoding="utf-8")
+    out_path.write_text(render(res, a.ticker, today), encoding="utf-8")
     if a.artifacts:
         p = Path(a.artifacts)
         p.mkdir(parents=True, exist_ok=True)

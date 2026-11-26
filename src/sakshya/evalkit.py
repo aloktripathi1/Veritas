@@ -30,7 +30,8 @@ from .llm import LLM, LLMError, make_llm
 from .loader import LoadError
 from .paths import default_docs_root
 from .models import Conflict, Evidence
-from .pipeline import DEFAULT_TODAY, PipelineError, prompt, run, validate_against_registry
+from .clock import resolve_today
+from .pipeline import PipelineError, prompt, run, validate_against_registry
 from .sim import EXTRACTION, GOOD
 from .validate import CITE, NUM, claim_sentences
 
@@ -72,9 +73,9 @@ def repeat(n: int, make_model: Callable[[int], LLM], directory: str, engine: str
         try:
             if engine == "graph":
                 from .graph import run_graph
-                res = run_graph(TICKER, COMPANY, directory, model, DEFAULT_TODAY, None, use_entailment)
+                res = run_graph(TICKER, COMPANY, directory, model, resolve_today(), None, use_entailment)
             else:
-                res = run("robust", TICKER, COMPANY, directory, model, DEFAULT_TODAY, None, use_entailment)
+                res = run("robust", TICKER, COMPANY, directory, model, resolve_today(), None, use_entailment)
         except (LoadError, LLMError, PipelineError) as e:
             out.append(RunStat(failure=f"{type(e).__name__}: {e}"[:200]))
             continue

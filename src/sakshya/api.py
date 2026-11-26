@@ -18,6 +18,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
+from .clock import Clock, resolve_today
 from .db import DEFAULT_URL, Store
 from .llm import LLM, LLMError, make_llm
 from .loader import LoadError
@@ -25,7 +26,7 @@ from .logging_setup import configure_logging
 from .evidence import Calc
 from .models import Conflict, Evidence, Issue
 from .paths import PathError, default_docs_root, resolve_docs_dir
-from .pipeline import DEFAULT_TODAY, PipelineError, run, validate_against_registry
+from .pipeline import PipelineError, run, validate_against_registry
 from .validate import Metrics
 
 log = logging.getLogger("sakshya.api")
@@ -77,7 +78,7 @@ class ValidateOut(BaseModel):
 
 
 def create_app(llm: LLM | Callable[[], LLM] | None = None, store: Store | None = None, docs_root: str | Path | None = None,
-               today: str = DEFAULT_TODAY) -> FastAPI:
+               today: str | None = None, clock: Clock | None = None) -> FastAPI:
     """Build the app. `llm` is an LLM or a factory (default make_llm, called per job so credentials are only needed when a job runs)."""
     root = Path(docs_root or default_docs_root()).expanduser().resolve()
     db = store or Store(os.environ.get("SAKSHYA_DATABASE_URL", DEFAULT_URL))
@@ -108,9 +109,9 @@ def create_app(llm: LLM | Callable[[], LLM] | None = None, store: Store | None =
             model = get_llm()
             if req.engine == "graph":
                 from .graph import run_graph
-                res = run_graph(req.ticker, req.company, directory, model, today, None, req.use_entailment)
+                res = run_graph(req.ticker, req.company, directory, model, resolve_today(today, clock), None, req.use_entailment)
             else:
-                res = run("robust", req.ticker, req.company, directory, model, today, None, req.use_entailment)
+                res = run("robust", req.ticker, req.company, directory, model, resolve_today(today, clock), None, req.use_entailment)
             db.save_result(run_id, res)
             log.info("job finished", extra={"run_id": run_id, "passed": res.validation.ok, "llm_calls": res.llm_calls, "repairs": res.repairs})
         except (LoadError, LLMError, PipelineError) as e:

@@ -12,13 +12,13 @@ from . import entail
 from .evidence import Calc, build_registry, data_gaps, detect_conflicts, parse_claims, run_calculations
 from .identity import assess_identity, exclusion_markers
 from .injection import sanitize
+from .clock import resolve_today
 from .llm import LLM
 from .loader import load_documents, numbered
 from .models import Conflict, Document, Evidence, Issue
 from .validate import ValidationResult, validate_brief
 
 MODES = ("baseline", "structured", "robust")
-DEFAULT_TODAY = "2026-09-23"
 MIN_EVIDENCE = 8
 MAX_REPAIRS = 2   # bounded: never an open-ended self-reflection loop
 
@@ -162,12 +162,13 @@ def validate_against_registry(brief: str, ticker: str, legal_name: str, director
     return validate_brief(brief, evidence, calcs, {d.doc_id: d for d in docs}, conflicts, lines_by_doc, excluded, markers)
 
 
-def run(mode: str, ticker: str, legal_name: str, directory: str, llm: LLM, today: str = "2026-09-23",
+def run(mode: str, ticker: str, legal_name: str, directory: str, llm: LLM, today: str | None = None,
         system_prompt: str | None = None, use_entailment: bool = True,
         progress: Callable[[str], None] | None = None) -> Result:
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     t0 = time.time()
+    today = resolve_today(today)
 
     def say(msg: str) -> None:
         if progress:

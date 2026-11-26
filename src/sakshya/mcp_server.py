@@ -15,6 +15,7 @@ import anyio
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 
+from .clock import Clock, resolve_today
 from .identity import exclusion_markers
 from .llm import LLM, LLMError, make_llm
 from .loader import LoadError, load_documents
@@ -45,7 +46,7 @@ def _clean_errors() -> Iterator[None]:
         raise ToolError(f"Pipeline error: {e}") from e
 
 
-def create_server(llm: LLM | Callable[[], LLM] | None = None, docs_root: str | Path | None = None, today: str = "2026-09-23") -> FastMCP:
+def create_server(llm: LLM | Callable[[], LLM] | None = None, docs_root: str | Path | None = None, today: str | None = None, clock: Clock | None = None) -> FastMCP:
     """Build the server. `llm` is an LLM or a factory (default make_llm, called lazily so tools without an LLM work with no credentials)."""
     from .graph import run_graph_state, to_result
 
@@ -84,7 +85,7 @@ def create_server(llm: LLM | Callable[[], LLM] | None = None, docs_root: str | P
         directory = docs_path(docs_dir)
         with _clean_errors():
             model = get_llm()
-            state = await anyio.to_thread.run_sync(lambda: run_graph_state(ticker.strip(), company.strip(), directory, model, today, None, use_entailment))
+            state = await anyio.to_thread.run_sync(lambda: run_graph_state(ticker.strip(), company.strip(), directory, model, resolve_today(today, clock), None, use_entailment))
             res = to_result(state, model)
         run_id = uuid.uuid4().hex[:12]
         runs[run_id] = state
