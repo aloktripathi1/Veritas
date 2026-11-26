@@ -4,8 +4,9 @@ Resume point for a fresh session. Last updated: 2026-11-26, end of ground-rules 
 
 ## State
 - Branch: `phase-0-fixes-rename` (only this file added). `main` is untouched.
-- Blocked on: the brief still contains unfilled placeholders (`<NEW_NAME>`, `<AWS_REGION>`, `<AWS_PROFILE>`, `<MONTHLY_BUDGET_USD>`) and ends mid-sentence at P6. See Questions.
-- No AWS resources exist. No `terraform apply` run. No LLM calls made. No secrets touched.
+- Blocked on: `<NEW_NAME>` (P0 rename). AWS region, profile and budget are now only needed at P5.
+- No cloud resources exist. No LLM calls made. No secrets touched.
+- Amendment received 2026-11-26: staged deployment (see Amended order). D0 does not start until P0 is done and you confirm the Render, Neon and R2 accounts exist.
 
 ## What I read
 README, docs/architecture.md, requirements.md, evaluation.md, ADRs 001-010, prompts/*, every file under `src/veritas/` except the bodies of `calc.py`, `entail.py`, `render.py`, `evalkit.py`, `sim.py`, `mcp_client.py`, `langchain_tools.py` (skimmed only; I will read them before touching them), and the file list of `tests/`.
@@ -45,16 +46,31 @@ Extra findings while reading (not in the brief):
 - Coverage shows migrations at 0%: not investigated (noted in evaluation.md).
 - `evaluation.md` says 27 / 56 / 90 / 136 tests at different dates; fine as history.
 
+## Amended order
+P0, D0, P1, D1, P2, P3, P4, P5 (AWS), P6, P7. Stop at every gate. P6 and P7 text was cut off in the brief; still needed.
+
 ## Phase checklist
-- [ ] P0 fixes and rename (items 1-4, 7). Gate: tests green, no "veritas" outside a changelog note. Needs the name.
+- [ ] P0 fixes and rename (items 1-4, 7, plus prompts as package data and `.env.example`). Gate: tests green, no old name outside a changelog note.
+- [ ] D0 free deploy of the existing API with the bundled demo corpus (Render + Neon + R2 + GHCR + Actions). Gate: smoke test passes against the live URL.
 - [ ] P1 data layer
+- [ ] D1 redeploy with real ingest; scheduled batch refresh from a GitHub Actions cron talking directly to Neon and R2
 - [ ] P2 evaluation (needs your labels; Round 3 baseline in evaluation.md)
 - [ ] P3 agent loop
 - [ ] P4 verification upgrades
-- [ ] P5 AWS deploy (plan + cost estimate -> your "approved" -> apply -> smoke test)
-- [ ] P6 product surface (brief cut off at "Remote MCP server")
+- [ ] P5 AWS deploy (plan + cost estimate -> your "approved" -> apply -> smoke test); re-points the same container; migrations move to a one-off task
+- [ ] P6, P7 (brief incomplete)
 
-Item 6 (service defects) is assigned to P5 where the queue, auth and Docker work lives, except the prompts-as-package-data and `.env.example` provider default, which I will fix in P0 because they break installs. Say so if you want all of item 6 earlier.
+## D0 and D1 requirements (from the amendment)
+Rules: verify every free-tier limit against official provider docs before relying on it and report with URLs; you create accounts and set all secrets in dashboards and GitHub secrets, I never see values; no provider-specific code, env vars only; one multi-stage non-root Dockerfile; stateless (Postgres via `DATABASE_URL` with SSL and `pool_pre_ping`; S3-compatible `SnapshotStore` with configurable `endpoint_url`; no SQLite or local files in the deployed path); migrations at start under a Postgres advisory lock (docs note stage 2 moves them to a one-off task); startup reconciliation of stuck `running` runs, tested; API-key auth, per-key rate limit, daily token and USD budget in the DB that refuses new runs; `DEMO_MODE` serving cached briefs with no LLM call; no keep-alive pinger, cold start handled in UI and docs.
+CI: lint, test, build, scan, push to GHCR, trigger Render deploy, post-deploy smoke script (/healthz, auth failure, demo brief, one budget-limited live run).
+Per-phase report adds: verified limits with source URLs, measured cold-start time, cost per live run from recorded token usage, what failed in the free environment.
+
+Consequences for scope:
+- Defect 6 items that D0 now needs (auth, rate limit, budget, reconciliation, advisory-lock migrations, stateless Postgres, multi-stage Docker, token persistence) move from P5 to D0. The SQS queue, ECS, Bedrock, Terraform stay in P5.
+- `SnapshotStore` (S3 implementation with `endpoint_url`) is a P1 item in the old plan; D0 needs only the interface plus S3 impl for cached demo briefs. I will build the S3 impl in D0 and reuse it in P1.
+- A "live run" in D0 uses the `anthropic` provider with a key you put in Render. Bedrock is P5.
+- Free-tier web services sleep when idle; a live run can exceed request time, so runs stay async and the worker stays in the same process in D0 (no queue). I will say plainly in D0 what that loses (a restart mid-run is recovered by reconciliation, not resumed).
+- Neon and Render limits change; I have not checked any of them yet and will not quote numbers from memory.
 
 ## Plan for P0 (starts once the name is known)
 1. Injectable clock (`Clock` protocol, `SystemClock`, `FixedClock`); `today` defaults to the real date everywhere; fixture tests pass a fixed clock. Regression test: no source file contains the literal date; default run uses the clock.
@@ -64,11 +80,11 @@ Item 6 (service defects) is assigned to P5 where the queue, auth and Docker work
 5. Hygiene: `examples/` for evidence.json, output.md, runs/; split `requirements-dev.txt` and `requirements-langchain.txt`; prompts as package data with `importlib.resources`; `.env.example` default `anthropic`; README to 150 lines or fewer.
 6. Rename package, scripts, env prefix (`SRV_` and `VERITAS_`), docs, Docker, compose. Changelog note keeps the old name once.
 
-## Questions (blocking, 5)
-1. **Fill the placeholders.** I need `<NEW_NAME>`, `<AWS_REGION>`, `<AWS_PROFILE>` (this machine has `default` and `asr-training`; I will not guess), and `<MONTHLY_BUDGET_USD>`. Also confirm the brief was cut off after "Remote MCP server" in P6 and send the rest.
-2. **Data sources you may legally use.** NSE and BSE site terms restrict automated scraping and redistribution; I will check current terms in P1 and report, but you know what licences or API agreements you hold. Which of these do you have rights to: BSE corporate-announcement API, NSE data feed, a paid vendor, company IR pages you are allowed to fetch, or none (then P1 is manual PDF upload plus company IR pages and a news allowlist, and the 10-company gate uses PDFs you supply)?
-3. **Public or private.** Public URL with a public eval dashboard, or private behind auth? Public output about listed stocks raises SEBI research-analyst and investment-advice questions. Do you want a "not investment advice" banner and no price targets, and who is the legal owner?
-4. **LLM access and spend.** Is Bedrock model access already enabled in that account and region, and for which Claude models? I will verify with `list-foundation-models` and inference profiles only after you approve read-only AWS calls. Also: a cap in USD for live LLM spend across P2 to P4 (ablations on 15 companies at 3 to 6 calls per run add up).
-5. **Labeling and review capacity.** P2 needs you to label claims by hand. Roughly how many claims can you label (my default: 300 across 15 companies, about 5 hours)? If fewer, I will shrink the eval set rather than substitute LLM labels.
+## Questions (blocking)
+1. **`<NEW_NAME>`.** Only blocker for P0. If you want, I can do P0 items 1 to 4 under the old name first and rename last, but a name now avoids a second churn.
+2. **Anthropic API key for live runs** (D0 smoke test, P2 ablations). You set it in Render and GitHub secrets. What is the total USD cap for live LLM spend through D1, and per-day cap for the deployed service?
+3. **Data sources you may legally use** (needed for P1/D1). Which do you hold rights to: BSE announcement API, NSE feed, paid vendor, company IR pages, or none (then manual PDF upload and allowlisted news)?
+4. **Public or private** deployment, and a "not investment advice" banner with no price targets?
+5. **Labeling capacity** for P2 (default assumption: 300 claims across 15 companies).
 
-Environment gaps I cannot fix myself: Docker and Terraform are not installed on this machine. P5 requires both (the brief requires an actual image build and compose run). Tell me whether to install them (needs sudo) or whether I should run those steps in CI only.
+Deferred to P5: AWS region, profile, monthly budget. Docker and Terraform are not installed here; D0 needs a local Docker build to be honest about "ran it", so say if I may install Docker (sudo) or should rely on CI builds only.
