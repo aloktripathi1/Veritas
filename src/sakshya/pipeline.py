@@ -10,6 +10,7 @@ from typing import Callable
 
 from . import entail
 from .evidence import Calc, build_registry, data_gaps, detect_conflicts, parse_claims, run_calculations
+from .entities import EntityMaster, default_master
 from .identity import assess_identity, exclusion_markers
 from .injection import sanitize
 from .clock import resolve_today
@@ -69,10 +70,11 @@ def _strip_fence(t: str) -> str:
     return t.strip()
 
 
-def screen(docs: list[Document], ticker: str, legal_name: str) -> dict[str, list[str]]:
+def screen(docs: list[Document], ticker: str, legal_name: str, master: EntityMaster | None = None) -> dict[str, list[str]]:
     """Robust-mode gates: identity assessment (sets relevance on each doc) and injection neutralisation."""
+    master = master or default_master()
     for d in docs:
-        assess_identity(d, ticker, legal_name)
+        assess_identity(d, ticker, legal_name, master)
     return {d.doc_id: sanitize(d) for d in docs}
 
 

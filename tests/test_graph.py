@@ -130,7 +130,7 @@ def test_cli_engine_graph_runs_and_matches_classic(pack, tmp_path, monkeypatch, 
     for engine in ("classic", "graph"):
         monkeypatch.setattr(cli, "make_llm", lambda: ScriptedLLM([EXTRACTION, GOOD]))
         out = tmp_path / f"{engine}.md"
-        assert main(["SRVCABLE", pack, "--out", str(out), "--no-entailment", "--quiet", "--engine", engine]) == 0
+        assert main(["SRVCABLE", pack, "--company", "Sarvottam Cables Ltd", "--out", str(out), "--no-entailment", "--quiet", "--engine", engine]) == 0
         outs[engine] = out.read_text()
     assert outs["graph"] == outs["classic"]
     capsys.readouterr()
@@ -138,5 +138,5 @@ def test_cli_engine_graph_runs_and_matches_classic(pack, tmp_path, monkeypatch, 
 
 @pytest.mark.parametrize("mode", ["baseline", "structured"])
 def test_cli_graph_engine_rejects_other_modes(pack, tmp_path, capsys, mode):
-    assert main(["SRVCABLE", pack, "--mode", mode, "--engine", "graph", "--out", str(tmp_path / "o.md")]) == 2
+    assert main(["SRVCABLE", pack, "--company", "Sarvottam Cables Ltd", "--mode", mode, "--engine", "graph", "--out", str(tmp_path / "o.md")]) == 2
     assert "only supports --mode robust" in capsys.readouterr().err

@@ -69,5 +69,5 @@ def test_graph_engine_also_survives_a_flaky_model(pack):
 def test_exhausted_retries_surface_as_a_clean_cli_error(pack, tmp_path, monkeypatch, capsys):
     import sakshya.cli as cli
     monkeypatch.setattr(cli, "make_llm", lambda: RetryingLLM(FlakyLLM([TransientLLMError("down")] * 9, []), retries=1, sleep=lambda s: None))
-    assert cli.main(["SRVCABLE", pack, "--out", str(tmp_path / "o.md")]) == 2
+    assert cli.main(["SRVCABLE", pack, "--company", "Sarvottam Cables Ltd", "--company", "Sarvottam Cables Ltd", "--out", str(tmp_path / "o.md")]) == 2
     assert "giving up after 2 attempts" in capsys.readouterr().err

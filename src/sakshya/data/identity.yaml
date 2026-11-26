@@ -1,0 +1,35 @@
+# Words that, directly after a company-name stem, mean a different legal entity or business ("Acme Cables" vs "Acme Cables Pvt",
+# "Acme Cables Services"). This is the FALLBACK for entities that are not in the entity master; the master (ISIN and symbol
+# resolution plus aliases) is the primary mechanism. The list is generic corporate vocabulary, not tied to any company.
+different_entity_words:
+  - network
+  - networks
+  - pvt
+  - private
+  - llp
+  - enterprise
+  - enterprises
+  - traders
+  - trading
+  - services
+  - service
+  - telecom
+  - broadband
+  - bros
+  - brothers
+  - co
+  - finance
+  - financial
+  - bpm
+  - holdings
+  - holding
+  - capital
+  - securities
+  - insurance
+  - foundation
+  - trust
+  - infra
+  - infrastructure
+  - realty
+  - exports
+  - international

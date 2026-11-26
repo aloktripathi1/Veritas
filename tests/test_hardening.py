@@ -131,7 +131,7 @@ def test_cli_failed_validation_goes_to_failed_file(pack, tmp_path, monkeypatch):
     import sakshya.cli as cli
     monkeypatch.setattr(cli, "make_llm", lambda: ScriptedLLM([EXTRACTION] + [GOOD.replace("[E05]", "[E99]")] * 3))
     out = tmp_path / "o.md"
-    assert cli.main(["SRVCABLE", pack, "--out", str(out), "--no-entailment"]) == 1
+    assert cli.main(["SRVCABLE", pack, "--company", "Sarvottam Cables Ltd", "--company", "Sarvottam Cables Ltd", "--out", str(out), "--no-entailment"]) == 1
     assert not out.exists() and (tmp_path / "o.md.FAILED").exists()
 
 

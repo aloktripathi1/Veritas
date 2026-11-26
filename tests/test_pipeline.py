@@ -52,7 +52,7 @@ def test_fabricated_citation_in_output_fails_validation(pack):
 
 def test_cli_missing_directory_returns_clean_error(tmp_path, capsys, monkeypatch):
     monkeypatch.setenv("SAKSHYA_PROVIDER", "claude-cli")
-    assert main(["SRVCABLE", str(tmp_path / "missing"), "--out", str(tmp_path / "o.md")]) == 2
+    assert main(["SRVCABLE", str(tmp_path / "missing"), "--company", "Sarvottam Cables Ltd", "--out", str(tmp_path / "o.md")]) == 2
     assert "not found" in capsys.readouterr().err
 
 
