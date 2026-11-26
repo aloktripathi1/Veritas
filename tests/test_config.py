@@ -152,3 +152,19 @@ def test_postgres_budget_rate_limit_and_reconcile():
         x.execute(update(RunRow).where(RunRow.id == rid).values(heartbeat_at=utcnow() - timedelta(hours=1)))
     assert s.reconcile(60, 2)["requeued"] == [rid]
     s.close()
+
+
+def test_migration_url_is_separate_from_the_serving_url(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgres://u:p@ep-1-pooler.neon.example/db")
+    monkeypatch.setenv("SAKSHYA_MIGRATION_DATABASE_URL", "postgres://u:p@ep-1.neon.example/db")
+    s = settings_from_env()
+    assert "-pooler" in s.database_url and "-pooler" not in s.migration_database_url
+
+
+def test_store_migrates_over_the_migration_url(tmp_path):
+    from sakshya.db import Store
+    serve, direct = f"sqlite:///{tmp_path / 'serve.db'}", f"sqlite:///{tmp_path / 'direct.db'}"
+    s = Store(serve, migrate=True, migration_url=direct)
+    import sqlite3
+    assert sqlite3.connect(tmp_path / "direct.db").execute("select count(*) from alembic_version").fetchone()[0] == 1
+    s.close()

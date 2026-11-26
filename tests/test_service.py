@@ -302,3 +302,9 @@ def test_default_provider_is_the_api_with_an_api_model_id(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-real")
     m = make_llm()
     assert isinstance(m, AnthropicLLM) and m.model == "claude-sonnet-5-5"
+
+
+def test_version_endpoint_reports_the_build(pack, db, monkeypatch):
+    monkeypatch.setenv("SAKSHYA_GIT_SHA", "abc123")
+    c, _ = app_for(db, pack)
+    assert TestClient(c.app).get("/version").json()["sha"] == "abc123"

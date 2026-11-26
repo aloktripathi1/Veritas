@@ -1,0 +1,26 @@
+# Render Blueprint for stage 1 (free). The service pulls a prebuilt image from GHCR; images do not auto-deploy, so CI triggers the
+# service's deploy hook after pushing (see .github/workflows/ci.yml). Secrets are set in the Render dashboard (sync: false): this file
+# holds no secret values. Validate with `render blueprints validate render.yaml`.
+# Free web service limits (verified against render.com/docs/free on 2026-11-26) are in docs/deploy.md.
+services:
+  - type: web
+    name: sakshya-api
+    runtime: image
+    image:
+      url: ghcr.io/aloktripathi1/sakshya:latest      # public package: no registry credential needed
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - {key: SAKSHYA_ENV, value: production}
+      - {key: SAKSHYA_PROVIDER, value: anthropic}
+      - {key: SAKSHYA_MODEL, value: claude-sonnet-5-5}
+      - {key: SAKSHYA_DEMO_MODE, value: "false"}              # set "true" to serve cached briefs only and never call an LLM
+      - {key: SAKSHYA_MAX_CONCURRENT_RUNS, value: "1"}
+      - {key: SAKSHYA_S3_REGION, value: auto}
+      - {key: DATABASE_URL, sync: false}                      # Neon POOLED connection string (host contains -pooler), sslmode=require
+      - {key: SAKSHYA_MIGRATION_DATABASE_URL, sync: false}    # Neon DIRECT connection string: migrations take a session advisory lock
+      - {key: SAKSHYA_S3_BUCKET, sync: false}
+      - {key: SAKSHYA_S3_ENDPOINT_URL, sync: false}           # https://<account-id>.r2.cloudflarestorage.com
+      - {key: AWS_ACCESS_KEY_ID, sync: false}                 # R2 API token (S3-compatible)
+      - {key: AWS_SECRET_ACCESS_KEY, sync: false}
+      - {key: ANTHROPIC_API_KEY, sync: false}

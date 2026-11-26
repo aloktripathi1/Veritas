@@ -113,7 +113,7 @@ def create_app(llm: LLM | Callable[[], LLM] | None = None, store: Store | None =
     `inline=True` runs jobs in the request thread (tests)."""
     cfg = settings or settings_from_env()
     root = Path(docs_root or default_docs_root()).expanduser().resolve()
-    db = store or Store(cfg.database_url, migrate=cfg.migrate_on_start)
+    db = store or Store(cfg.database_url, migrate=cfg.migrate_on_start, migration_url=cfg.migration_database_url)
     owned = store is None
     get_llm: Callable[[], LLM] = llm if callable(llm) else (lambda: llm) if llm is not None else make_llm
     snaps = snapshots if snapshots is not None else make_snapshot_store(cfg.s3_bucket, cfg.s3_endpoint_url, cfg.s3_region)
@@ -170,6 +170,11 @@ def create_app(llm: LLM | Callable[[], LLM] | None = None, store: Store | None =
         except Exception as e:
             raise HTTPException(503, f"database unavailable: {type(e).__name__}") from e
         return {"status": "ok", "database": "ok"}
+
+    @app.get("/version", tags=["ops"])
+    def version() -> dict[str, str]:
+        """Which build is running; CI polls this to know a deploy went live before it runs the smoke test."""
+        return {"version": app.version, "sha": os.environ.get("SAKSHYA_GIT_SHA", "unknown")}
 
     @app.get("/me/usage", tags=["ops"])
     def my_usage(key: ApiKey = Depends(auth)) -> dict[str, Any]:

@@ -27,8 +27,9 @@ def main(argv: list[str] | None = None) -> int:
     cfg = settings_from_env()
     if a.cmd == "migrate":
         from .db import make_engine
-        engine = make_engine(cfg.database_url)
-        upgrade(cfg.database_url, engine)
+        url = cfg.migration_database_url or cfg.database_url
+        engine = make_engine(url)
+        upgrade(url, engine)
         engine.dispose()
         print("migrated to head")
         return 0

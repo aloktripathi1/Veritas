@@ -181,7 +181,8 @@ def make_engine(url: str) -> Engine:
         return create_engine(url, poolclass=StaticPool, connect_args={"check_same_thread": False})
     if url.startswith("sqlite"):
         return create_engine(url, connect_args={"check_same_thread": False})
-    return create_engine(url, pool_pre_ping=True, pool_recycle=240, pool_size=5, max_overflow=2)   # serverless Postgres drops idle connections
+    # serverless Postgres drops idle connections; no server-side prepared statements, so a transaction-mode pooler is safe
+    return create_engine(url, pool_pre_ping=True, pool_recycle=240, pool_size=5, max_overflow=2, connect_args={"prepare_threshold": None})
 
 
 def hash_key(key: str) -> str:
@@ -203,10 +204,16 @@ def utcnow() -> datetime:
 
 
 class Store:
-    def __init__(self, url: str = DEFAULT_URL, migrate: bool = True):
+    def __init__(self, url: str = DEFAULT_URL, migrate: bool = True, migration_url: str | None = None):
         self.url = url
         self.engine = make_engine(url)
-        if migrate:
+        if migrate and migration_url and migration_url != url:     # migrate over a direct connection, then serve over the pooled one
+            direct = make_engine(migration_url)
+            try:
+                upgrade(migration_url, direct)
+            finally:
+                direct.dispose()
+        elif migrate:
             upgrade(url, self.engine)
         self._sessions = sessionmaker(self.engine, expire_on_commit=False)
 

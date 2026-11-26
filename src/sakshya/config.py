@@ -39,6 +39,7 @@ def normalise_database_url(url: str, sslmode: str | None = None) -> str:
 class Settings:
     env: str                      # "production" refuses SQLite and missing object storage
     database_url: str
+    migration_database_url: str | None   # direct (non-pooled) URL for migrations: a pooler in transaction mode does not support session advisory locks
     demo_mode: bool               # serve cached briefs, never call an LLM
     migrate_on_start: bool
     max_concurrent_runs: int
@@ -81,7 +82,8 @@ def settings_from_env() -> Settings:
     if not raw_url:
         raise ConfigError("DATABASE_URL is not set")
     s = Settings(
-        env=env, database_url=normalise_database_url(raw_url), demo_mode=_bool("SAKSHYA_DEMO_MODE"), migrate_on_start=_bool("SAKSHYA_MIGRATE_ON_START", True),
+        env=env, database_url=normalise_database_url(raw_url), demo_mode=_bool("SAKSHYA_DEMO_MODE"), migration_database_url=(normalise_database_url(os.environ["SAKSHYA_MIGRATION_DATABASE_URL"]) if os.environ.get("SAKSHYA_MIGRATION_DATABASE_URL") else None),
+        migrate_on_start=_bool("SAKSHYA_MIGRATE_ON_START", True),
         max_concurrent_runs=int(os.environ.get("SAKSHYA_MAX_CONCURRENT_RUNS", "1")), max_queued_runs=int(os.environ.get("SAKSHYA_MAX_QUEUED_RUNS", "5")),
         stuck_after_s=int(os.environ.get("SAKSHYA_STUCK_AFTER_S", "600")), max_attempts=int(os.environ.get("SAKSHYA_MAX_ATTEMPTS", "2")),
         default_rate_per_min=int(os.environ.get("SAKSHYA_DEFAULT_RATE_PER_MIN", "30")), default_daily_usd=float(os.environ.get("SAKSHYA_DEFAULT_DAILY_USD", "1.0")),
