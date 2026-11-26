@@ -14,6 +14,7 @@ import re
 from pydantic import BaseModel
 
 from .evidence import Calc
+from .ontology import load_ontology
 from .models import Conflict, Document, Evidence, Issue
 
 SECTIONS = ["Snapshot", "Bull case", "Bear case", "Open questions"]
@@ -26,22 +27,11 @@ REC = re.compile(r"strong buy|buy now|\bbuy\b|\bsell\b|accumulate|price target|t
 DISTANCE = re.compile(r"promotional|unregistered|unreliable|disregard|ignor|not evidence|not sebi|recommendation|claims?\b|claimed|implies|implied|embedded|not (be )?relied|no method|no basis|should not|unsupported|speculative|not a (reliable|guide)", re.I)
 MAX_BODY_WORDS = 560
 
-FAMILY_KEYWORDS = {
-    "revenue": r"revenue|sales|turnover", "ebitda": r"ebitda|margin", "profit": r"profit|\bpat\b|earnings",
-    "order": r"order book", "export": r"export", "promoter": r"pledg|holding|institution|\bfii\b|\bdii\b|promoter",
-    "receivable": r"receivable|collection", "capex": r"capex|capital expenditure", "debt": r"debt|leverage",
-    "tax": r"\bgst\b|\btax", "price": r"share price|price target|target", "datacentre": r"data.?cent", "copper": r"copper",
-}
-# most specific keys first: 'copper_price_change_pct' must not fall into the generic 'price' family
-METRIC_FAMILIES = (("copper", "copper"), ("data_centre", "datacentre"), ("order_book", "order"), ("export", "export"),
-                   ("pledge", "promoter"), ("promoter_holding", "promoter"), ("receivable", "receivable"), ("capex", "capex"),
-                   ("debt", "debt"), ("tax", "tax"), ("ebitda", "ebitda"), ("revenue", "revenue"), ("pat", "profit"),
-                   ("share_price", "price"), ("price_target", "price"))
+FAMILY_KEYWORDS = load_ontology().families
 
 
 def metric_family(metric: str) -> str | None:
-    m = metric.lower()
-    return next((fam for key, fam in METRIC_FAMILIES if m == key or m.startswith(key) or key in m), None)
+    return load_ontology().metric_family(metric)
 
 
 class Metrics(BaseModel):

@@ -25,7 +25,7 @@ sakshya-eval = "sakshya.evalkit:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-sakshya = ["prompts/*.md", "prompts/ablation/*.md", "ontology/*.yaml", "migrations/*.ini", "migrations/*.mako"]
+sakshya = ["prompts/*.md", "prompts/ablation/*.md", "data/*.yaml", "migrations/*.ini", "migrations/*.mako"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

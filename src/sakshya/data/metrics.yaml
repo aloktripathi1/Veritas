@@ -1,0 +1,80 @@
+# Metric ontology: the single place that defines metric keys, their families (used by the validator to stop a number being
+# attached to the wrong kind of metric), point-in-time metrics (stale-vs-new conflicts), data-gap checks and the declarative
+# calculations. Add a metric here and it reaches the extraction prompt, the validator and the conflict detector.
+# Calculations are scoped per (entity, document, period): see evidence.run_calculations.
+
+metrics:
+  revenue:                                   {label: Revenue, unit: crore INR, family: revenue}
+  ebitda:                                    {label: EBITDA, unit: crore INR, family: ebitda}
+  ebitda_margin:                             {label: EBITDA margin, unit: "%", family: ebitda}
+  pat:                                       {label: Profit after tax, unit: crore INR, family: profit}
+  revenue_growth_yoy_pct:                    {label: Reported revenue growth, unit: "%", family: revenue}
+  order_book:                                {label: Order book, unit: crore INR, family: order}
+  export_share_pct:                          {label: Export share of revenue, unit: "%", family: export}
+  revenue_guidance_growth_pct:               {label: Revenue growth guidance, unit: "%", family: revenue}
+  promoter_holding_pct:                      {label: Promoter holding, unit: "%", family: promoter, point_in_time: true}
+  promoter_pledge_pct_of_promoter_holding:   {label: Pledged shares as a share of promoter holding, unit: "%", family: promoter, point_in_time: true}
+  receivable_days:                           {label: Receivable days, unit: days, family: receivable, point_in_time: true}
+  capex_total:                               {label: Total capex, unit: crore INR, family: capex}
+  capex_pct_spent:                           {label: Capex spent so far, unit: "%", family: capex}
+  net_debt_to_equity:                        {label: Net debt to equity, unit: x, family: debt}
+  tax_demand:                                {label: Tax demand, unit: crore INR, family: tax}
+  share_price:                               {label: Share price, unit: INR, family: price, point_in_time: true}
+  price_target:                              {label: Price target, unit: INR, family: price, conflict_check: false}
+  data_centre_share_pct:                     {label: Data-centre share of revenue, unit: "%", family: datacentre}
+  copper_price_change_pct:                   {label: Copper price change, unit: "%", family: copper}
+
+# family -> regex of words in a sentence that signal the family
+families:
+  revenue: "revenue|sales|turnover"
+  ebitda: "ebitda|margin"
+  profit: "profit|\\bpat\\b|earnings"
+  order: "order book"
+  export: "export"
+  promoter: "pledg|holding|institution|\\bfii\\b|\\bdii\\b|promoter"
+  receivable: "receivable|collection"
+  capex: "capex|capital expenditure"
+  debt: "debt|leverage"
+  tax: "\\bgst\\b|\\btax"
+  price: "share price|price target|target"
+  datacentre: "data.?cent"
+  copper: "copper"
+
+# metrics whose key is not in `metrics` (or is a variant) are classed by the first rule whose key is the metric, a prefix, or contained in it.
+# Most specific first: 'copper_price_change_pct' must not fall into the generic price family.
+family_rules:
+  - [copper, copper]
+  - [data_centre, datacentre]
+  - [order_book, order]
+  - [export, export]
+  - [pledge, promoter]
+  - [promoter_holding, promoter]
+  - [receivable, receivable]
+  - [capex, capex]
+  - [debt, debt]
+  - [tax, tax]
+  - [ebitda, ebitda]
+  - [revenue, revenue]
+  - [pat, profit]
+  - [share_price, price]
+  - [price_target, price]
+
+# declared absences the brief must state when no relevant document mentions them
+gap_checks:
+  "a valuation multiple or market cap": "p/e\\b|price[- ]to[- ]earnings|ev/ebitda|market cap|valuation"
+  "a cash-flow statement": "cash flow|operating cash|free cash"
+  "an absolute debt or cash figure": "total debt|gross debt|net debt of|borrowings of|cash and (bank|equivalents)"
+  "full-year results": "full[- ]year results|audited|annual report|FY26 (revenue|results|profit)"
+  "a dividend or buyback": "dividend|buyback"
+
+# generic names an extractor uses for the subject company
+subject_words: ["", company, the company, management, we, our company, the issuer, issuer, promoters]
+
+# kinds are implemented in evidence.run_calculations; the parameters here choose the metrics. All are scoped to one entity.
+calculations:
+  - {kind: period_change, skip_metrics: [other]}                    # YoY % (or bps for % metrics) between a period and the same period a year earlier
+  - {kind: ratio, numerator: ebitda, denominator: revenue, label: EBITDA / revenue}
+  - {kind: share_of_whole, part: promoter_pledge_pct_of_promoter_holding, whole: promoter_holding_pct}
+  - {kind: progress, total: capex_total, pct_done: capex_pct_spent}
+  - {kind: implied_upside, target: price_target, price: share_price}
+  - {kind: exposure_vs_profit, exposure: tax_demand, profit: pat}

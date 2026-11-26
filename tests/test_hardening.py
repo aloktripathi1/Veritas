@@ -173,7 +173,7 @@ def test_redaction_is_registered_as_evidence(pack):
 def test_data_gap_and_gst_calcs(pack):
     res = run("robust", "SRVCABLE", "Sarvottam Cables Ltd", pack, ScriptedLLM([EXTRACTION, GOOD]), use_entailment=False)
     texts = " | ".join(c.text for c in res.calcs)
-    assert "GST demand 46.3 crore = 56% of Q1 FY27 profit after tax (82 crore)" in texts
+    assert "Tax demand 46.3 crore = 56% of Q1 FY27 profit after tax (82 crore)" in texts
     assert "valuation multiple or market cap" in texts and "cash-flow statement" in texts
 
 

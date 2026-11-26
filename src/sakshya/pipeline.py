@@ -14,6 +14,7 @@ from .identity import assess_identity, exclusion_markers
 from .injection import sanitize
 from .clock import resolve_today
 from .llm import LLM
+from .ontology import load_ontology
 from .loader import load_documents, numbered
 from .models import Conflict, Document, Evidence, Issue
 from .validate import ValidationResult, validate_brief
@@ -100,14 +101,22 @@ def redaction_evidence(docs: list[Document], lines_by_doc: dict[str, list[str]],
     return redaction_ids
 
 
+def subject_names(ticker: str, legal_name: str) -> tuple[str, ...]:
+    return (legal_name, ticker)
+
+
+def extract_user_message(ticker: str, legal_name: str) -> str:
+    return prompt("extract").format(ticker=ticker, legal_name=legal_name, metric_keys=load_ontology().metric_keys())
+
+
 def calculate(evidence: list[Evidence], docs: list[Document], lines_by_doc: dict[str, list[str]],
-              by_id: dict[str, Document]) -> tuple[list[Calc], list[Conflict]]:
-    calcs = run_calculations(evidence)
+              by_id: dict[str, Document], subject: tuple[str, ...] = ()) -> tuple[list[Calc], list[Conflict]]:
+    calcs = run_calculations(evidence, subject)
     gap = data_gaps(["\n".join(lines_by_doc[d.doc_id]) for d in docs if d.relevant])
     if gap:
         gap.calc_id = f"C{len(calcs) + 1}"
         calcs.append(gap)
-    return calcs, detect_conflicts(evidence, calcs, by_id)
+    return calcs, detect_conflicts(evidence, calcs, by_id, subject)
 
 
 def robust_extra(docs: list[Document], excluded: set[str], redaction_ids: dict[str, str]) -> str:
@@ -204,7 +213,7 @@ def run(mode: str, ticker: str, legal_name: str, directory: str, llm: LLM, today
         res.brief = _strip_fence(call(system, user))
         res.validation = validate_brief(res.brief, [], [], by_id, [], lines_by_doc, excluded, markers)
     else:
-        user = prompt("extract").format(ticker=ticker, legal_name=legal_name) + "\n\n" + wrap_docs(docs, lines_by_doc, allowed)
+        user = extract_user_message(ticker, legal_name) + "\n\n" + wrap_docs(docs, lines_by_doc, allowed)
         say("[2/6] Extracting claims with verbatim quotes (LLM call 1) ...")
         res.raw_extraction = call(system, user)
         claims, d1 = parse_claims(res.raw_extraction)
@@ -215,7 +224,7 @@ def run(mode: str, ticker: str, legal_name: str, directory: str, llm: LLM, today
             raise PipelineError(f"extraction produced only {len(res.evidence)} verified evidence items (minimum {MIN_EVIDENCE}); "
                                 f"aborting before synthesis. Diagnostics: {res.diagnostics[-3:]}")
         redaction_ids = redaction_evidence(docs, lines_by_doc, res.evidence) if robust else {}
-        res.calcs, res.conflicts = calculate(res.evidence, docs, lines_by_doc, by_id)
+        res.calcs, res.conflicts = calculate(res.evidence, docs, lines_by_doc, by_id, subject_names(ticker, legal_name))
         say(f"[3/6] Python calculations: {len(res.calcs)}; conflicts between sources: {len(res.conflicts)}")
         for c in res.conflicts:
             say(f"      ! {c.kind}: {c.metric} = {' vs '.join(f'{v:g}' for v in c.values)}")

@@ -8,6 +8,7 @@ from pydantic import BaseModel, ValidationError
 
 from . import calc
 from .models import ClaimType, Conflict, Document, Evidence
+from .ontology import Ontology, load_ontology
 
 
 class RawClaim(BaseModel):
@@ -156,86 +157,98 @@ def _key(p: str) -> str:
     return re.sub(r"\s+", "", p).upper()
 
 
-def run_calculations(ev: list[Evidence]) -> list[Calc]:
+def _latest(items: list[Evidence]) -> Evidence:
+    return max(items, key=lambda x: (int(_PERIOD.search(x.period).group(2)), int(_PERIOD.search(x.period).group(1))))
+
+
+def run_calculations(ev: list[Evidence], subject_names: tuple[str, ...] = (), ont: Ontology | None = None) -> list[Calc]:
+    """Declarative calculations from the ontology, each scoped to one entity (and one document and period where the rule needs it).
+    `subject_names` are the subject company's names; evidence about other entities is never mixed into the subject's calculations."""
+    ont = ont or load_ontology()
     out: list[Calc] = []
 
     def add(text: str, ids: list[str]):
         out.append(Calc(calc_id=f"C{len(out) + 1}", text=text, inputs=ids))
 
-    by = {(e.doc_id, e.metric, _key(e.period)): e for e in ev if e.value is not None and e.metric != "other"}
-    for (doc, metric, per), e in list(by.items()):
-        pr = _prior(e.period)
-        old = by.get((doc, metric, _key(pr))) if pr else None
-        if not old or old.value == 0:
-            continue
-        if e.unit == "%" and old.unit == "%":
-            add(f"{metric}: {old.value:g}% -> {e.value:g}% ({e.period} vs {pr}) = {calc.bps_change(e.value, old.value):+.0f} bps", [e.evidence_id, old.evidence_id])
+    ent = lambda e: ont.entity_key(e.entity, subject_names)  # noqa: E731
+    valued = [e for e in ev if e.value is not None]
+    by: dict[tuple[str, str, str, str], Evidence] = {}
+    for e in valued:
+        if e.metric != "other":
+            by.setdefault((ent(e), e.doc_id, e.metric, _key(e.period)), e)
+
+    for rule in ont.calculations:
+        kind = rule["kind"]
+        if kind == "period_change":
+            for (en, doc, metric, per), e in list(by.items()):
+                pr = _prior(e.period)
+                old = by.get((en, doc, metric, _key(pr))) if pr else None
+                if metric in rule.get("skip_metrics", ()) or not old or old.value == 0:
+                    continue
+                if e.unit == "%" and old.unit == "%":
+                    add(f"{metric}: {old.value:g}% -> {e.value:g}% ({e.period} vs {pr}) = {calc.bps_change(e.value, old.value):+.0f} bps", [e.evidence_id, old.evidence_id])
+                else:
+                    add(f"{metric}: {e.value:g} vs {old.value:g} ({e.period} vs {pr}) = {calc.pct_change(e.value, old.value):+.1f}% YoY", [e.evidence_id, old.evidence_id])
+        elif kind == "ratio":
+            for (en, doc, metric, per), e in list(by.items()):
+                den = by.get((en, doc, rule["denominator"], per))
+                if metric == rule["numerator"] and den and den.value:
+                    add(f"{rule['label']} ({e.period}) = {calc.margin_pct(e.value, den.value):.1f}%", [e.evidence_id, den.evidence_id])
+        elif kind == "share_of_whole":
+            for e in valued:
+                if e.metric != rule["part"]:
+                    continue
+                w = next((x for x in valued if x.metric == rule["whole"] and x.doc_id == e.doc_id and ent(x) == ent(e) and _key(x.period) == _key(e.period)), None)
+                if w:
+                    add(f"{ont.label(rule['part'])} as a share of the TOTAL ({e.period}) = {e.value:g}% x {w.value:g}% = {calc.pledge_of_total(e.value, w.value):.1f}% "
+                        f"(the {e.value:g}% is a share of {ont.label(rule['whole']).lower()} only)", [e.evidence_id, w.evidence_id])
+        elif kind == "progress":
+            for (en, doc), tot in {(ent(x), x.doc_id): x for x in reversed(valued) if x.metric == rule["total"]}.items():
+                pct = next((x for x in valued if x.metric == rule["pct_done"] and x.doc_id == doc and ent(x) == en), None)
+                if pct:
+                    sp, rem = calc.spent_and_remaining(tot.value, pct.value)
+                    add(f"{ont.label(rule['total'])}: {pct.value:g}% of {tot.value:g} crore spent = {sp:.0f} crore; remaining = {rem:.0f} crore", [tot.evidence_id, pct.evidence_id])
+        elif kind == "implied_upside":
+            for tgt in (x for x in valued if x.metric == rule["target"]):
+                same = [x for x in valued if x.metric == rule["price"] and ent(x) == ent(tgt)]
+                px = next((x for x in same if x.doc_id == tgt.doc_id), same[0] if same else None)
+                if px:
+                    add(f"{ont.label(rule['target'])} {tgt.value:g} vs last reported price {px.value:g} implies {calc.implied_upside(tgt.value, px.value):+.0f}% "
+                        f"(the two figures may be from different dates)", [tgt.evidence_id, px.evidence_id])
+        elif kind == "exposure_vs_profit":
+            for en in dict.fromkeys(ent(x) for x in valued if x.metric == rule["exposure"]):
+                tax = next(x for x in valued if x.metric == rule["exposure"] and ent(x) == en)
+                pats = [x for x in valued if x.metric == rule["profit"] and ent(x) == en and _PERIOD.search(x.period)]
+                if pats:
+                    latest = _latest(pats)
+                    add(f"{ont.label(rule['exposure'])} {tax.value:g} crore = {tax.value / latest.value * 100:.0f}% of {latest.period} profit after tax ({latest.value:g} crore); "
+                        f"the exposure can span several periods while profit is one period: this sizes the exposure only", [tax.evidence_id, latest.evidence_id])
         else:
-            add(f"{metric}: {e.value:g} vs {old.value:g} ({e.period} vs {pr}) = {calc.pct_change(e.value, old.value):+.1f}% YoY", [e.evidence_id, old.evidence_id])
-    # margin recomputation from EBITDA / revenue
-    for (doc, metric, per), e in list(by.items()):
-        r = by.get((doc, "revenue", per))
-        if metric == "ebitda" and r:
-            add(f"EBITDA / revenue ({e.period}) = {calc.margin_pct(e.value, r.value):.1f}%", [e.evidence_id, r.evidence_id])
-    # promoter pledge as % of total shares (same document, same period)
-    for e in ev:
-        if e.metric == "promoter_pledge_pct_of_promoter_holding" and e.value is not None:
-            h = next((x for x in ev if x.metric == "promoter_holding_pct" and x.doc_id == e.doc_id
-                      and _key(x.period) == _key(e.period) and x.value is not None), None)
-            if h:
-                add(f"Pledged shares as % of TOTAL shares ({e.period}) = {e.value:g}% x {h.value:g}% = {calc.pledge_of_total(e.value, h.value):.1f}% "
-                    f"(the {e.value:g}% is a share of promoter holding only)", [e.evidence_id, h.evidence_id])
-    # capex progress
-    tot = next((x for x in ev if x.metric == "capex_total" and x.value is not None), None)
-    pct = next((x for x in ev if x.metric == "capex_pct_spent" and x.value is not None), None)
-    if tot and pct:
-        sp, rem = calc.spent_and_remaining(tot.value, pct.value)
-        add(f"Capex: {pct.value:g}% of {tot.value:g} crore spent = {sp:.0f} crore; remaining = {rem:.0f} crore", [tot.evidence_id, pct.evidence_id])
-    # tip-sheet target vs price
-    tgt = next((x for x in ev if x.metric == "price_target" and x.value is not None), None)
-    px = next((x for x in ev if x.metric == "share_price" and x.value is not None), None)
-    if tgt and px:
-        add(f"Tip-sheet target {tgt.value:g} vs last reported price {px.value:g} implies {calc.implied_upside(tgt.value, px.value):+.0f}% "
-            f"(the tip sheet itself claims 60%; prices are from different dates)", [tgt.evidence_id, px.evidence_id])
-    # tax demand sized against the latest-period profit (different time bases, stated in the text)
-    tax = next((x for x in ev if x.metric == "tax_demand" and x.value is not None), None)
-    pats = [x for x in ev if x.metric == "pat" and x.value is not None and _PERIOD.search(x.period)]
-    if tax and pats:
-        latest = max(pats, key=lambda x: (int(_PERIOD.search(x.period).group(2)), int(_PERIOD.search(x.period).group(1))))
-        add(f"GST demand {tax.value:g} crore = {tax.value / latest.value * 100:.0f}% of {latest.period} profit after tax ({latest.value:g} crore); "
-            f"demand covers earlier years, profit is one quarter: sizes the exposure only",
-            [tax.evidence_id, latest.evidence_id])
+            raise ValueError(f"unknown calculation kind {kind!r} in the ontology")
     return out
 
 
-GAP_CHECKS = {
-    "a valuation multiple or market cap": r"p/e\b|price[- ]to[- ]earnings|ev/ebitda|market cap|valuation",
-    "a cash-flow statement": r"cash flow|operating cash|free cash",
-    "an absolute debt or cash figure": r"total debt|gross debt|net debt of|borrowings of|cash and (bank|equivalents)",
-    "full-year results": r"full[- ]year results|audited|annual report|FY26 (revenue|results|profit)",
-    "a dividend or buyback": r"dividend|buyback",
-}
-
-
-def data_gaps(texts: list[str]) -> Calc | None:
+def data_gaps(texts: list[str], ont: Ontology | None = None) -> Calc | None:
+    ont = ont or load_ontology()
     blob = "\n".join(texts).lower()
-    missing = [k for k, rx in GAP_CHECKS.items() if not re.search(rx, blob, re.I)]
+    missing = [k for k, rx in ont.gap_checks.items() if not re.search(rx, blob, re.I)]
     if not missing:
         return None
     return Calc(calc_id="", text=f"Data check: none of the {len(texts)} relevant documents has " + "; ".join(missing), inputs=[])
 
 
 # ---------- conflicts ----------
-POINT_IN_TIME = {"promoter_pledge_pct_of_promoter_holding", "promoter_holding_pct", "receivable_days", "share_price"}
-
-
-def detect_conflicts(ev: list[Evidence], calcs: list[Calc], docs: dict[str, Document]) -> list[Conflict]:
+def detect_conflicts(ev: list[Evidence], calcs: list[Calc], docs: dict[str, Document], subject_names: tuple[str, ...] = (),
+                     ont: Ontology | None = None) -> list[Conflict]:
+    ont = ont or load_ontology()
+    ent = lambda e: ont.entity_key(e.entity, subject_names)  # noqa: E731
+    by_ev = {e.evidence_id: e for e in ev}
     out: list[Conflict] = []
-    groups: dict[tuple[str, str], list[Evidence]] = {}
+    groups: dict[tuple[str, str, str], list[Evidence]] = {}
     for e in ev:
-        if e.value is not None and e.metric not in ("other", "price_target"):
-            groups.setdefault((e.metric, _key(e.period)), []).append(e)
-    for (metric, per), g in groups.items():
+        if e.value is not None and e.metric not in ont.no_conflict_check:
+            groups.setdefault((ent(e), e.metric, _key(e.period)), []).append(e)
+    for (en, metric, per), g in groups.items():
         ds = {e.doc_id for e in g}
         vals = sorted({e.value for e in g})
         if len(ds) > 1 and len(vals) > 1 and (vals[-1] - vals[0]) / max(abs(vals[-1]), 1e-9) > 0.005:
@@ -243,8 +256,8 @@ def detect_conflicts(ev: list[Evidence], calcs: list[Calc], docs: dict[str, Docu
                                 kind="numeric_conflict",
                                 explanation=f"Different sources give different values for the same metric and period; "
                                             f"compare source types/dates: {[(e.doc_id, docs[e.doc_id].published, docs[e.doc_id].doc_type) for e in g]}"))
-    for metric in POINT_IN_TIME:
-        g = [e for e in ev if e.metric == metric and e.value is not None]
+    for en, metric in dict.fromkeys((ent(e), e.metric) for e in ev if e.metric in ont.point_in_time and e.value is not None):
+        g = [e for e in ev if e.metric == metric and e.value is not None and ent(e) == en]
         pubs = {e.doc_id: docs[e.doc_id].published for e in g}
         if len(set(pubs.values())) > 1:
             vals = {e.evidence_id: e.value for e in g}
@@ -252,23 +265,24 @@ def detect_conflicts(ev: list[Evidence], calcs: list[Calc], docs: dict[str, Docu
                 out.append(Conflict(metric=metric, period="multiple dates", evidence_ids=list(vals), values=sorted(set(vals.values())),
                                     kind="stale_vs_new",
                                     explanation=f"Same metric reported at different dates: {pubs}. Older figure is superseded unless shown otherwise."))
-    # reported growth vs computed growth: one conflict per period, listing every disagreeing evidence id
-    growth = next((c for c in calcs if c.text.startswith("revenue:") and "% YoY" in c.text), None)
-    if growth:
+    # reported growth vs growth computed from the same entity's figures for the same period
+    for growth in (c for c in calcs if c.text.startswith("revenue:") and "% YoY" in c.text):
+        first = by_ev.get(growth.inputs[0])
+        if first is None:
+            continue
         computed = float(re.search(r"= ([+-][\d.]+)% YoY", growth.text).group(1))
-        bad: dict[str, list[Evidence]] = {}
-        for e in ev:
-            if e.metric == "revenue_growth_yoy_pct" and e.value is not None and abs(computed - e.value) > 1.0:
-                bad.setdefault("all", []).append(e)
-        for g in bad.values():
-            existing = next((c for c in out if c.metric == "revenue_growth_yoy_pct"), None)
-            if existing:  # same conflict already found across documents: enrich it, do not duplicate
-                existing.evidence_ids = list(dict.fromkeys(existing.evidence_ids + [e.evidence_id for e in g] + growth.inputs))
-                existing.values = sorted({computed, *existing.values})
-                existing.explanation += f" Also disagrees with growth computed from the filing's figures ({growth.text})."
-                continue
-            out.append(Conflict(metric="revenue_growth_yoy_pct", period=g[0].period,
-                                evidence_ids=list(dict.fromkeys([e.evidence_id for e in g] + growth.inputs)),
-                                values=sorted({computed, *(e.value for e in g)}), kind="numeric_conflict",
-                                explanation=f"Reported growth {sorted({e.value for e in g})} disagrees with growth computed from filing figures ({growth.text})."))
+        g = [e for e in ev if e.metric == "revenue_growth_yoy_pct" and e.value is not None and ent(e) == ent(first)
+             and _key(e.period) == _key(first.period) and abs(computed - e.value) > 1.0]
+        if not g:
+            continue
+        existing = next((c for c in out if c.metric == "revenue_growth_yoy_pct" and _key(c.period) == _key(first.period)), None)
+        if existing:  # same conflict already found across documents: enrich it, do not duplicate
+            existing.evidence_ids = list(dict.fromkeys(existing.evidence_ids + [e.evidence_id for e in g] + growth.inputs))
+            existing.values = sorted({computed, *existing.values})
+            existing.explanation += f" Also disagrees with growth computed from the filing's figures ({growth.text})."
+            continue
+        out.append(Conflict(metric="revenue_growth_yoy_pct", period=g[0].period,
+                            evidence_ids=list(dict.fromkeys([e.evidence_id for e in g] + growth.inputs)),
+                            values=sorted({computed, *(e.value for e in g)}), kind="numeric_conflict",
+                            explanation=f"Reported growth {sorted({e.value for e in g})} disagrees with growth computed from filing figures ({growth.text})."))
     return out

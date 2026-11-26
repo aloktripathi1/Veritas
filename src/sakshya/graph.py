@@ -23,7 +23,7 @@ from .identity import exclusion_markers
 from .llm import LLM
 from .loader import load_documents
 from .models import Conflict, Document, Evidence
-from .pipeline import (MAX_REPAIRS, MIN_EVIDENCE, PipelineError, Result, _strip_fence, calculate, draft_user_message, prompt, record_entailment,
+from .pipeline import (MAX_REPAIRS, MIN_EVIDENCE, PipelineError, Result, _strip_fence, calculate, draft_user_message, extract_user_message, subject_names, prompt, record_entailment,
                        redaction_evidence, registry_context, repair_user_message, robust_extra, screen, screen_diagnostics, wrap_docs)
 from .validate import ValidationResult, validate_brief
 
@@ -116,7 +116,7 @@ def build_graph(llm: LLM, progress: Callable[[str], None] | None = None, checkpo
 
     def extract(state: SakshyaState) -> dict[str, Any]:
         _, allowed, _ = ids(state)
-        user = prompt("extract").format(ticker=state["ticker"], legal_name=state["legal_name"]) + "\n\n" + wrap_docs(state["docs"], state["lines_by_doc"], allowed)
+        user = extract_user_message(state["ticker"], state["legal_name"]) + "\n\n" + wrap_docs(state["docs"], state["lines_by_doc"], allowed)
         say(state, "[2/6] Extracting claims with verbatim quotes (LLM call 1) ...")
         return {"raw_extraction": llm.complete(state["system"], user), "llm_calls": state["llm_calls"] + 1}
 
@@ -135,7 +135,7 @@ def build_graph(llm: LLM, progress: Callable[[str], None] | None = None, checkpo
         by_id, _, _ = ids(state)
         evidence = list(state["evidence"])
         redaction_ids = redaction_evidence(state["docs"], state["lines_by_doc"], evidence)
-        calcs, conflicts = calculate(evidence, state["docs"], state["lines_by_doc"], by_id)
+        calcs, conflicts = calculate(evidence, state["docs"], state["lines_by_doc"], by_id, subject_names(state["ticker"], state["legal_name"]))
         say(state, f"[3/6] Python calculations: {len(calcs)}; conflicts between sources: {len(conflicts)}")
         for c in conflicts:
             say(state, f"      ! {c.kind}: {c.metric} = {' vs '.join(f'{v:g}' for v in c.values)}")
