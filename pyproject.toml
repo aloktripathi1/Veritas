@@ -7,12 +7,14 @@ name = "sakshya"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["pydantic==2.13.4", "anthropic==0.111.0", "pyyaml==6.0.3"]
+# the service layer needs the extras below; the Dockerfile installs requirements.txt
 
 [project.optional-dependencies]
 graph = ["langgraph==1.2.20"]
 db = ["sqlalchemy==2.1.6", "alembic==1.20.1"]
-api = ["fastapi==0.161.1", "uvicorn==0.54.0", "httpx==0.28.1", "sqlalchemy==2.1.6", "alembic==1.20.1", "langgraph==1.2.20"]   # httpx: FastAPI TestClient
+api = ["fastapi==0.161.1", "uvicorn==0.54.0", "httpx==0.28.1", "sqlalchemy==2.1.6", "alembic==1.20.1", "langgraph==1.2.20", "boto3==1.44.12"]   # httpx: FastAPI TestClient
 postgres = ["psycopg[binary]==3.3.6"]
+storage = ["boto3==1.44.12"]
 langchain = ["langchain==1.4.7", "langchain-core==1.7.0", "mcp==1.30.0", "langgraph==1.2.20"]   # bring your own chat model (see langchain_tools.py)
 mcp = ["mcp==1.30.0", "langgraph==1.2.20"]   # the server runs the graph engine
 
@@ -20,12 +22,13 @@ mcp = ["mcp==1.30.0", "langgraph==1.2.20"]   # the server runs the graph engine
 sakshya-mcp = "sakshya.mcp_server:main"
 sakshya-api = "sakshya.api:main"
 sakshya-eval = "sakshya.evalkit:main"
+sakshya-admin = "sakshya.admin:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-sakshya = ["prompts/*.md", "prompts/ablation/*.md", "data/*.yaml", "migrations/*.ini", "migrations/*.mako"]
+sakshya = ["prompts/*.md", "prompts/ablation/*.md", "data/*.yaml", "data/demo/*/*", "migrations/*.ini", "migrations/*.mako"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

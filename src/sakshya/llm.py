@@ -132,12 +132,14 @@ def load_dotenv(path: str = ".env") -> None:
 
 def make_llm() -> LLM:
     load_dotenv()
-    provider = os.environ.get("SAKSHYA_PROVIDER", "claude-cli")
-    model = os.environ.get("SAKSHYA_MODEL", "sonnet")
+    provider = os.environ.get("SAKSHYA_PROVIDER", "anthropic")
+    model = os.environ.get("SAKSHYA_MODEL", "claude-sonnet-5-5")
     if provider == "anthropic":
         return AnthropicLLM(model)
     if provider == "claude-cli":
-        return RetryingLLM(ClaudeCLILLM(model), retries=int(os.environ.get("SAKSHYA_RETRIES", "2")))
+        if os.environ.get("SAKSHYA_ENV", "development").lower() == "production":
+            raise LLMError("the claude-cli provider is for local development only and is refused when SAKSHYA_ENV=production")
+        return RetryingLLM(ClaudeCLILLM(os.environ.get("SAKSHYA_MODEL", "sonnet")), retries=int(os.environ.get("SAKSHYA_RETRIES", "2")))
     raise LLMError(f"Unknown SAKSHYA_PROVIDER {provider!r}")
 
 

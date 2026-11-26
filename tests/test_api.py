@@ -16,6 +16,7 @@ from sakshya.api import create_app  # noqa: E402
 from sakshya.db import Store  # noqa: E402
 from sakshya.llm import ScriptedLLM  # noqa: E402
 from sakshya.logging_setup import JsonFormatter  # noqa: E402
+from tests.helpers import dev_settings  # noqa: E402
 
 BODY = {"ticker": "SRVCABLE", "company": "Sarvottam Cables Ltd", "docs_dir": ".", "use_entailment": False}
 OBEYED = GOOD.replace("Sarvottam Cables reported", "This is a strong buy [E01]. Sarvottam Cables reported", 1)
@@ -28,8 +29,13 @@ def db(tmp_path):
     s.close()
 
 
-def make_client(pack, db, *responses):
-    return TestClient(create_app(llm=ScriptedLLM(list(responses)), store=db, docs_root=pack))
+def make_client(pack, db, *responses, **kw):
+    """TestClient with a valid API key already attached; jobs run inline so a POST returns after the run finished."""
+    _, key = db.create_key("test", 600, 100.0, 10_000_000)
+    app = create_app(llm=ScriptedLLM(list(responses)), store=db, docs_root=pack, settings=dev_settings(**kw), inline=True)
+    c = TestClient(app, headers={"Authorization": f"Bearer {key}"})
+    c.app_key = key
+    return c
 
 
 def submit(client, **over):
@@ -84,7 +90,8 @@ def test_unexpected_exception_hides_internals(pack, db):
 
         def complete(self, system, user):
             raise RuntimeError("secret detail")
-    c = TestClient(create_app(llm=Bomb(), store=db, docs_root=pack))
+    c = make_client(pack, db)
+    c = TestClient(create_app(llm=Bomb(), store=db, docs_root=pack, settings=dev_settings(), inline=True), headers=c.headers)
     got = c.get(f"/briefs/{submit(c)}").json()
     assert got["status"] == "failed" and "secret detail" not in got["error"]
 
@@ -119,8 +126,9 @@ def test_unknown_run_and_unfinished_run(pack, db):
 def test_results_survive_an_app_restart(pack, tmp_path):
     url = f"sqlite:///{tmp_path / 'restart.db'}"
     s1, s2 = Store(url), Store(url)
-    run_id = submit(make_client(pack, s1, EXTRACTION, GOOD))
-    second = TestClient(create_app(llm=ScriptedLLM([]), store=s2, docs_root=pack))
+    first = make_client(pack, s1, EXTRACTION, GOOD)
+    run_id = submit(first)
+    second = TestClient(create_app(llm=ScriptedLLM([]), store=s2, docs_root=pack, settings=dev_settings(), inline=True), headers=first.headers)
     assert second.get(f"/briefs/{run_id}").json()["passed"] is True
     assert second.post(f"/briefs/{run_id}/validate", json={"brief_markdown": GOOD}).json()["ok"] is True
     s1.close()

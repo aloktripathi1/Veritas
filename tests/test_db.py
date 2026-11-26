@@ -33,7 +33,7 @@ def test_migrations_match_the_orm_models(tmp_path):
     assert set(insp.get_table_names()) == set(Base.metadata.tables) | {"alembic_version"}
     for name, table in Base.metadata.tables.items():
         assert {c["name"] for c in insp.get_columns(name)} == {c.name for c in table.columns}, name
-    assert {i["name"] for i in insp.get_indexes("runs")} == {"ix_runs_ticker_created"}
+    assert {i["name"] for i in insp.get_indexes("runs")} == {"ix_runs_ticker_created", "ix_runs_status_heartbeat"}
     engine.dispose()
     upgrade(url)   # idempotent
 

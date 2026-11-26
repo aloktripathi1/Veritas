@@ -1,6 +1,7 @@
 -r requirements.txt
 -r requirements-adapters.txt
 pytest==9.1.0
+moto[s3]==5.2.6
 pytest-cov==7.1.0
 httpx==0.28.1
 ruff==0.15.20

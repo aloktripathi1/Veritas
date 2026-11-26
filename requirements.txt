@@ -2,6 +2,7 @@
 pydantic==2.13.4
 anthropic==0.111.0
 pyyaml==6.0.3
+boto3==1.44.12
 langgraph==1.2.20
 sqlalchemy==2.1.6
 alembic==1.20.1
