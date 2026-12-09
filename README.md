@@ -18,15 +18,8 @@ The model is an untrusted component with deterministic checks around it.
   instruction-like text is redacted before the model sees it; the validator is the backstop.
 - **Failure is loud.** A brief with errors after two repair passes is written to `output.md.FAILED`, never `output.md`.
 
-```mermaid
-flowchart LR
-    D[documents] --> G["identity gate + injection redaction"] --> X["LLM: claims with quotes"] --> R["registry E## (verbatim)"]
-    R --> C["Python: calculations + conflicts"] --> W["LLM: write brief"] --> V["validator"] --> J["advisory judge"]
-    J -->|"errors, up to 2 passes"| P["repair"] --> V
-    J -->|clean| O["brief + evidence"]
-    J -->|failing| F["FAILED, nothing delivered"]
-```
-Design notes: [docs/architecture.md](docs/architecture.md), decisions in [docs/decisions/](docs/decisions/), measurements in [docs/evaluation.md](docs/evaluation.md).
+![Veritas architecture](docs/architecture.png)
+The LangGraph engine runs the same checks as a StateGraph with a checkpoint after every node. Design notes: [docs/architecture.md](docs/architecture.md), decisions in [docs/decisions/](docs/decisions/), measurements in [docs/evaluation.md](docs/evaluation.md).
 
 ## Quick start (local)
 Python 3.11 or newer.

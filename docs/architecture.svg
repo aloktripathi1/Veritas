@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1522" viewBox="0 0 1200 1522" font-family="Inter, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="1200" height="1522" fill="#ffffff"/>
+<text x="40" y="48" font-size="32" font-weight="700" fill="#0f172a" text-anchor="start" font-family="Fraunces, Georgia, serif">Veritas architecture</text>
+<text x="40" y="76" font-size="17" font-weight="400" fill="#475569" text-anchor="start">The model proposes, code verifies. Every figure and quote is checked before a brief is accepted</text>
+<rect x="250" y="110" width="700" height="77" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<text x="600.0" y="144.5" font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif">Inputs</text>
+<text x="600.0" y="170.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Ticker + a folder of documents</text>
+<path d="M600.0 189 L600.0 215" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="250" y="217" width="700" height="100" rx="12" fill="#eef3fc" stroke="#3b66b0" stroke-width="2"/>
+<text x="600.0" y="251.5" font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif"><tspan font-family="Inter" font-weight="700">1</tspan><tspan dx="9">Load</tspan></text>
+<text x="600.0" y="277.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Discover and parse documents, assign ids D1..Dn</text>
+<text x="600.0" y="300.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Nothing is dropped silently</text>
+<path d="M600.0 319 L600.0 345" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="250" y="347" width="700" height="100" rx="12" fill="#eef3fc" stroke="#3b66b0" stroke-width="2"/>
+<text x="600.0" y="381.5" font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif"><tspan font-family="Inter" font-weight="700">2</tspan><tspan dx="9">Screen</tspan></text>
+<text x="600.0" y="407.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Identity gate excludes look-alike companies</text>
+<text x="600.0" y="430.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Injection scanner redacts instruction-like text</text>
+<path d="M600.0 449 L600.0 475" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="250" y="477" width="700" height="77" rx="12" fill="#eef3fc" stroke="#3b66b0" stroke-width="2"/>
+<text x="600.0" y="511.5" font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif"><tspan font-family="Inter" font-weight="700">3</tspan><tspan dx="9">Extract claims (LLM)</tspan></text>
+<text x="600.0" y="537.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Each claim comes with a verbatim quote</text>
+<path d="M600.0 556 L600.0 582" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="250" y="584" width="700" height="123" rx="12" fill="#eef3fc" stroke="#3b66b0" stroke-width="2"/>
+<text x="600.0" y="618.5" font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif"><tspan font-family="Inter" font-weight="700">4</tspan><tspan dx="9">Verify quotes</tspan></text>
+<text x="600.0" y="644.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Code finds each quote in the source and assigns evidence ids E##</text>
+<text x="600.0" y="667.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Rejects invented text, numbers not in the quote, wrong table column</text>
+<text x="600.0" y="690.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Fewer than 8 verified items aborts the run</text>
+<path d="M600.0 709 L600.0 735" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="250" y="737" width="700" height="100" rx="12" fill="#eef3fc" stroke="#3b66b0" stroke-width="2"/>
+<text x="600.0" y="771.5" font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif"><tspan font-family="Inter" font-weight="700">5</tspan><tspan dx="9">Calculate</tspan></text>
+<text x="600.0" y="797.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Python computes growth, margins and other figures</text>
+<text x="600.0" y="820.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Detects cross-source conflicts and data gaps</text>
+<path d="M600.0 839 L600.0 865" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="250" y="867" width="700" height="77" rx="12" fill="#eef3fc" stroke="#3b66b0" stroke-width="2"/>
+<text x="600.0" y="901.5" font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif"><tspan font-family="Inter" font-weight="700">6</tspan><tspan dx="9">Draft brief (LLM)</tspan></text>
+<text x="600.0" y="927.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">May cite only E## and C## ids</text>
+<path d="M600.0 946 L600.0 972" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="250" y="974" width="700" height="100" rx="12" fill="#eef3fc" stroke="#3b66b0" stroke-width="2"/>
+<text x="600.0" y="1008.5" font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif"><tspan font-family="Inter" font-weight="700">7</tspan><tspan dx="9">Validate</tspan></text>
+<text x="600.0" y="1034.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Sections, length, per-sentence citation, number binding</text>
+<text x="600.0" y="1057.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Conflict disclosure, excluded-company leakage</text>
+<path d="M600.0 1076 L600.0 1102" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="250" y="1104" width="700" height="77" rx="12" fill="#eef3fc" stroke="#3b66b0" stroke-width="2"/>
+<text x="600.0" y="1138.5" font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif"><tspan font-family="Inter" font-weight="700">8</tspan><tspan dx="9">Judge (LLM)</tspan></text>
+<text x="600.0" y="1164.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Advisory check that flags unsupported sentences</text>
+<rect x="985" y="1032.5" width="190" height="90" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<text x="1080.0" y="1072.5" font-size="19" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif">Repair (LLM)</text>
+<text x="1080.0" y="1098.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">At most 2 passes</text>
+<path d="M950 1142.5 L1080.0 1142.5 L1080.0 1124.5" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M1080.0 1030.5 L1080.0 1024.0 L952 1024.0" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="1080.0" y="1166.5" font-size="14" font-weight="400" fill="#475569" text-anchor="middle">errors or</text>
+<text x="1080.0" y="1184.5" font-size="14" font-weight="400" fill="#475569" text-anchor="middle">unsupported</text>
+<path d="M450 1183 L450 1239" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M900 1183 L900 1239" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="462" y="1215" font-size="15" font-weight="400" fill="#475569" text-anchor="start">clean</text>
+<text x="912" y="1215" font-size="15" font-weight="400" fill="#475569" text-anchor="start">errors remain after 2 passes</text>
+<rect x="180" y="1241" width="540" height="77" rx="12" fill="#eef3fc" stroke="#3b66b0" stroke-width="2"/>
+<text x="450.0" y="1275.5" font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif">Brief + evidence.json</text>
+<text x="450.0" y="1301.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Every sentence cited to verified evidence</text>
+<rect x="760" y="1241" width="410" height="77" rx="12" fill="#fff7ed" stroke="#c2701c" stroke-width="2"/>
+<text x="965.0" y="1275.5" font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif">output.md.FAILED</text>
+<text x="965.0" y="1301.5" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Nothing is delivered as a brief</text>
+<rect x="60" y="1358" width="1080" height="104" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<text x="600.0" y="1394.0" font-size="20" font-weight="600" fill="#0f172a" text-anchor="middle" font-family="Fraunces, Georgia, serif">Same checks, two engines and four ways to run it</text>
+<text x="600.0" y="1420.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Straight-line code or a LangGraph StateGraph with a checkpoint after every node</text>
+<text x="600.0" y="1443.0" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">CLI  ·  HTTP API (FastAPI, Postgres or SQLite)  ·  MCP server (4 tools)  ·  LangChain tools</text>
+<text x="600" y="1496" font-size="16" font-weight="600" fill="#475569" text-anchor="middle">The LLM never computes numbers and never has tools. Validation is the backstop, not the model.</text>
+</svg>
